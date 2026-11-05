@@ -1,0 +1,85 @@
+{
+  "bytes": 9686724,
+  "nodes": 160,
+  "unique_meshes": 57,
+  "materials": 2,
+  "unique_triangles": 120200,
+  "instanced_triangles": 136920,
+  "unique_material_primitives": 60,
+  "images": [
+    {
+      "name": "enamel_normal",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 457685,
+      "format": "PNG"
+    },
+    {
+      "name": "enamel_basecolor",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 165909,
+      "format": "PNG"
+    },
+    {
+      "name": "enamel_orm",
+      "size": [
+        1024,
+        1024
+      ],
+      "bytes": 396059,
+      "format": "PNG"
+    },
+    {
+      "name": "mechanics_normal",
+      "size": [
+        2048,
+        2048
+      ],
+      "bytes": 205697,
+      "format": "PNG"
+    },
+    {
+      "name": "mechanics_basecolor",
+      "size": [
+        2048,
+        2048
+      ],
+      "bytes": 546400,
+      "format": "PNG"
+    },
+    {
+      "name": "mechanics_orm",
+      "size": [
+        2048,
+        2048
+      ],
+      "bytes": 771387,
+      "format": "PNG"
+    }
+  ],
+  "required_nodes": [
+    "Typewriter",
+    "Body",
+    "Keyboard",
+    "Keys",
+    "Spacebar",
+    "Carriage",
+    "Platen",
+    "PaperBail",
+    "ReturnLever",
+    "Mechanics",
+    "Typebars",
+    "Ribbon",
+    "PaperSpawnPoint",
+    "Key_A"
+  ],
+  "extensions_used": [
+    "KHR_materials_clearcoat"
+  ],
+  "checks": "PASS: embedded valid PNG images, PBR texture slots, UVs, normals, tangents, unique named nodes, no cameras/lights/paper/animation clips"
+}

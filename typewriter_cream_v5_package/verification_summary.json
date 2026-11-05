@@ -1,0 +1,59 @@
+{
+  "asset": "typewriter_cream.glb",
+  "version": 5,
+  "sha256": "78427de5c884bc9df424d275c9a28a287d83c132f5cdcf14de050ae329ca50cc",
+  "bytes": 9686724,
+  "triangles": 136920,
+  "gltfValidator": {
+    "errors": 0,
+    "warnings": 0
+  },
+  "threejs": {
+    "loaded": true,
+    "requiredNodes": 14,
+    "keys": 45,
+    "meshes": 104,
+    "uniqueGeometries": 60,
+    "materials": 2,
+    "textureSources": 6,
+    "triangles": 136920,
+    "mechanics": {
+      "spawnFollowsCarriage": true,
+      "keyPressCorrect": true,
+      "independentTransforms": true
+    },
+    "bbox": [
+      0.3927880525588989,
+      0.15950000286102295,
+      0.28429171442985535
+    ],
+    "drawCalls": 105,
+    "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+    "pageErrors": [],
+    "mechanicsAfterInteraction": {
+      "spawnFollowsCarriage": true,
+      "keyPressCorrect": true,
+      "independentTransforms": true
+    },
+    "testComplete": true
+  },
+  "polish_checks": {
+    "independent_keys": 45,
+    "preserved_v4_key_names_and_rest_positions": true,
+    "paper_spawn_preserved": true,
+    "ink_roughness": 0.5176470588235295,
+    "keycap_roughness": 0.34901960784313724,
+    "rear_slots": 25,
+    "vent_depth_verified": true
+  },
+  "rendered_views": [
+    "front",
+    "3quarter",
+    "detail",
+    "rear",
+    "left",
+    "bottom"
+  ],
+  "viewer": "https://gltf-viewer.donmccurdy.com/",
+  "visual_limitations": "Reference-based procedural refinement; simplified internal transmission, not a measured scan."
+}

@@ -1,0 +1,2 @@
+const fs=require('fs');const validator=require('gltf-validator');
+(async()=>{const bytes=fs.readFileSync('../typewriter_cream.glb');const report=await validator.validateBytes(new Uint8Array(bytes),{uri:'typewriter_cream.glb',maxIssues:100});fs.writeFileSync('../gltf_validation.json',JSON.stringify(report,null,2));console.log(JSON.stringify({errors:report.issues.numErrors,warnings:report.issues.numWarnings,infos:report.issues.numInfos,messages:report.issues.messages},null,2));process.exitCode=report.issues.numErrors?1:0;})();

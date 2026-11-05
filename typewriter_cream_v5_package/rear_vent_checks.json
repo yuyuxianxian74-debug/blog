@@ -1,0 +1,36 @@
+{
+  "slots": 25,
+  "sampled_slots": [
+    {
+      "slot": 4,
+      "through_slot_hit_y": 0.13199999928474426,
+      "panel_hit_y": 0.1391400247812271,
+      "recess_depth_m": 0.007140025496482849
+    },
+    {
+      "slot": 8,
+      "through_slot_hit_y": 0.13199999928474426,
+      "panel_hit_y": 0.1391400396823883,
+      "recess_depth_m": 0.007140040397644043
+    },
+    {
+      "slot": 12,
+      "through_slot_hit_y": 0.13199999928474426,
+      "panel_hit_y": 0.1391400396823883,
+      "recess_depth_m": 0.007140040397644043
+    },
+    {
+      "slot": 16,
+      "through_slot_hit_y": 0.13199999928474426,
+      "panel_hit_y": 0.1391400396823883,
+      "recess_depth_m": 0.007140040397644043
+    },
+    {
+      "slot": 20,
+      "through_slot_hit_y": 0.13199999928474426,
+      "panel_hit_y": 0.1391400396823883,
+      "recess_depth_m": 0.007140040397644043
+    }
+  ],
+  "actual_apertures_verified": true
+}

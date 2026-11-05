@@ -1,0 +1,29 @@
+{
+  "loaded": true,
+  "requiredNodes": 14,
+  "keys": 45,
+  "meshes": 104,
+  "uniqueGeometries": 60,
+  "materials": 2,
+  "textureSources": 6,
+  "triangles": 136920,
+  "mechanics": {
+    "spawnFollowsCarriage": true,
+    "keyPressCorrect": true,
+    "independentTransforms": true
+  },
+  "bbox": [
+    0.3927880525588989,
+    0.15950000286102295,
+    0.28429171442985535
+  ],
+  "drawCalls": 105,
+  "webgl": "WebGL 2.0 (OpenGL ES 3.0 Chromium)",
+  "pageErrors": [],
+  "mechanicsAfterInteraction": {
+    "spawnFollowsCarriage": true,
+    "keyPressCorrect": true,
+    "independentTransforms": true
+  },
+  "testComplete": true
+}
