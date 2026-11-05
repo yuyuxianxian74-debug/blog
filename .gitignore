@@ -1,0 +1,17 @@
+node_modules/
+docs/.vitepress/cache/
+docs/.vitepress/dist/
+.idea/
+.DS_Store
+*.local
+*.log
+.env
+.env.*
+!.env.example
+
+# Local reference attachments and modelling scratch files
+.codex-attachments/
+__pycache__/
+*.pyc
+*.blend1
+
