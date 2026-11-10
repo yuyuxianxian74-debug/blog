@@ -10,7 +10,7 @@
 :root[data-room-time="dawn"] { --wall: #f4e5de; --desk: #ad8c79; --beam: #ffe3c478; --lace: .13; }
 :root[data-room-time="sunset"] { --wall: #eddbc8; --desk: #a47e5f; --beam: #ffbc738c; --lace: .24; }
 :root[data-room-time="night"] {
-  --wall: #443a33; --desk: #302722; --room-ink: #fff0dd; --room-muted: #e4cdb6;
+  --wall: #181918; --desk: #b8a38c; --room-ink: #f6ead7; --room-muted: #decbb7;
   --beam: #d1bccc00; --lamp: #ffbd738c; --lace: 0;
 }
 .room-demo { background: var(--wall); color: var(--room-ink); color-scheme: light dark; transition: background-color 3s, color 3s; }
@@ -64,13 +64,18 @@
   filter: brightness(calc(1 + var(--room-glint, 0)));
   box-shadow: 0 7px 20px #39271d50, 0 0 12px rgb(255 205 135 / var(--room-glint, 0));
 }
-:root[data-room-time] .Layout {
+:root[data-room-time] {
   --vp-c-bg: var(--wall);
   --vp-c-bg-alt: color-mix(in srgb, var(--wall) 88%, var(--desk));
   --vp-c-bg-soft: var(--vp-c-bg-alt);
   --vp-c-text-1: var(--room-ink);
   --vp-c-text-2: var(--room-muted);
   --vp-c-text-3: var(--room-muted);
+  --vp-nav-bg-color: var(--wall);
+  --vp-sidebar-bg-color: var(--vp-c-bg-alt);
+}
+:root[data-room-time] body,
+:root[data-room-time] .Layout {
   background-color: var(--wall);
   color: var(--room-ink);
   transition: background-color 3s, color 3s;

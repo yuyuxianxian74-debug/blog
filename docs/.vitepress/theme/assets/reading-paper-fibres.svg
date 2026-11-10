@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="384" height="384" viewBox="0 0 384 384">
+  <defs>
+    <filter id="surface" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".62" numOctaves="3" seed="23" stitchTiles="stitch" result="grain"/>
+      <feDiffuseLighting in="grain" surfaceScale="1.5" diffuseConstant="1" lighting-color="#fff6e5"><feDistantLight azimuth="225" elevation="48"/></feDiffuseLighting>
+    </filter>
+    <filter id="fibres" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".09 .7" numOctaves="2" seed="11" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path d="M0 0h384v384H0z" filter="url(#surface)" opacity=".25"/>
+  <path d="M0 0h384v384H0z" filter="url(#fibres)" opacity=".08"/>
+</svg>

@@ -1,17 +1,19 @@
 import { createContentLoader } from 'vitepress'
-
-export default createContentLoader('posts/*.md', {
+import { estimateReadingTime } from './letterEditorial.js'
+import { categoryBySlug } from './diaryCategories.js'
+export default createContentLoader('content/articles/**/*.md', {
+  render:true,
   transform(pages) {
-    return pages
-      .filter(({ frontmatter }) => frontmatter.title && frontmatter.date && !frontmatter.draft)
-      .map(({ url, frontmatter }) => ({
-        url,
-        title: frontmatter.title,
-        date: String(frontmatter.date).slice(0, 10),
-        category: frontmatter.category || '随笔',
-        description: frontmatter.description || '',
-        readingTime: frontmatter.readingTime || '5 分钟'
-      }))
-      .sort((a, b) => b.date.localeCompare(a.date) || a.url.localeCompare(b.url))
+    const seen = new Set()
+    return pages.filter(({frontmatter:f}) => f.status === 'published' && !f.draft).map(({url,frontmatter:f,html}) => {
+      const filename = url.split('/').pop().replace(/\.html$/, '')
+      const category = categoryBySlug(f.category)
+      const folder = url.split('/').at(-2)
+      if (!category || folder !== f.category || !f.title || !f.date || !f.slug || f.slug !== filename || !/^[a-z0-9-]+$/.test(f.slug)) throw new Error('文章元信息无效：'+url)
+      const canonical = '/mailbox/'+category.slug+'/'+f.slug
+      if(seen.has(canonical)) throw new Error('文章地址重复：'+canonical)
+      seen.add(canonical)
+      return { url:canonical, slug:f.slug, title:f.title, date:String(f.date).slice(0,10), category:category.name, categorySlug:category.slug, categoryTitle:category.title, description:f.excerpt || f.description || '', excerpt:f.excerpt || f.description || '', tags:Array.isArray(f.tags)?f.tags:[], projects:Array.isArray(f.projects)?f.projects:[], status:f.status, readingTime:f.readingTime || estimateReadingTime(html), html }
+    }).sort((a,b)=>b.date.localeCompare(a.date)||a.url.localeCompare(b.url)).map((post,index)=>({...post,letterNumber:index+1}))
   }
 })

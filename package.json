@@ -7,7 +7,7 @@
     "node": ">=22"
   },
   "scripts": {
-    "dev": "vitepress dev docs --host 127.0.0.1",
+    "dev": "vitepress dev docs --host 127.0.0.1 --port 5184 --strictPort",
     "build": "vitepress build docs",
     "preview": "vitepress preview docs --host 127.0.0.1"
   },

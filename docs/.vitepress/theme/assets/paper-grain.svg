@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
+  <defs>
+    <filter id="grain" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".48" numOctaves="3" seed="19" stitchTiles="stitch" result="noise"/>
+      <feDiffuseLighting in="noise" surfaceScale="1.1" diffuseConstant="1" lighting-color="#ffffff">
+        <feDistantLight azimuth="225" elevation="55"/>
+      </feDiffuseLighting>
+    </filter>
+    <filter id="fibres" x="0" y="0" width="100%" height="100%">
+      <feTurbulence type="fractalNoise" baseFrequency=".045 .55" numOctaves="2" seed="7" stitchTiles="stitch"/>
+      <feColorMatrix type="saturate" values="0"/>
+    </filter>
+  </defs>
+  <path fill="#ffffff" opacity=".29" filter="url(#grain)" d="M0 0h256v256H0z"/>
+  <path fill="#ffffff" opacity=".12" filter="url(#fibres)" d="M0 0h256v256H0z"/>
+</svg>

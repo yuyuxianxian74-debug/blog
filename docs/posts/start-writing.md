@@ -1,39 +1,15 @@
 ---
-title: 给学习留一个出口：从这篇手记开始
-date: '2026-11-01'
-category: 学习与生活
-description: 不必等到完全掌握才开始分享。把问题、尝试和理解写下来，就是学习发生的证据。
-readingTime: 3 分钟
+layout: page
+title: 文章地址已迁移
+search: false
 ---
+<script setup>
+import { onMounted } from 'vue'
+import { useRouter, withBase } from 'vitepress'
+import { data as posts } from '../.vitepress/theme/posts.data.js'
+const post = posts.find(post=>post.slug==='start-writing')
+const router = useRouter()
+onMounted(()=>{if(post)router.go(withBase(post.url))})
+</script>
 
-# 给学习留一个出口：从这篇手记开始
-
-<p class="post-meta">2026.11.01 · 学习与生活 · 示例文章</p>
-
-有时候，一天写了很多代码，关掉编辑器后却很难说清自己究竟学到了什么。这个博客，想成为这些零散经验的落脚点。
-
-::: tip 关于示例
-这是用于展示排版的模板文章，不代表已经完成的项目成果。正式发布前，可以替换成自己的真实记录。
-:::
-
-## 从一个具体问题开始
-
-与其写“今天学习了 Spring”，不如记录一个可复现的问题：接口为什么返回 404？控制器是否扫描到了？请求路径和请求方式是否匹配？
-
-把宽泛的主题缩小，文章就有了清晰的起点。
-
-## 用自己的话重新解释
-
-可以给每篇笔记保留三个部分：
-
-1. **遇到了什么**：记录环境、操作和完整现象。
-2. **如何确认原因**：区分猜测与实际证据。
-3. **下次怎么处理**：留下可复用的步骤。
-
-## 给不确定的地方留位置
-
-暂时没有答案也没关系。标记“待验证”，比把猜测写成结论更有价值。
-
-> 笔记不必是终点，它也可以是下一次探索的起点。
-
-下一篇，试着从今天遇到的一个小问题开始。
+<a v-if="post" :href="withBase(post.url)">打开信纸文章 →</a>
