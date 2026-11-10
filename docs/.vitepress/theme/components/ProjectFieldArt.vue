@@ -19,7 +19,7 @@ const dots = Array.from({length:80},(_,i)=>({x:42+(i%10)*17,y:25+Math.floor(i/10
       <path class="guide" d="M23 15H236V175H23ZM8 99H280M128 3V194" stroke-dasharray="2 5"/>
       <g v-for="(dot,i) in dots" :key="i"><circle v-if="dot.solid" :cx="dot.x" :cy="dot.y" r="2.3" fill="currentColor" stroke="none"/><rect v-else :x="dot.x-2.4" :y="dot.y-2.4" width="4.8" height="4.8" stroke-opacity=".5"/></g>
       <path d="M38 144L74 110L112 126L159 75L197 42" stroke-width="1.8"/>
-      <rect x="222" y="115" width="49" height="49" fill="#f5f0e5"/><path d="M233 138L243 148L260 128" stroke-width="2"/>
+      <rect x="222" y="115" width="49" height="49" fill="var(--field-art-paper, #f5f0e5)"/><path d="M233 138L243 148L260 128" stroke-width="2"/>
       <g class="art-label"><text x="38" y="190">08 × 10 / VALIDATION MATRIX</text><text x="231" y="105">PASS</text></g>
     </g>
     <g v-else-if="field === 'ai-agent'">

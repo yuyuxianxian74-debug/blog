@@ -33,30 +33,34 @@ import EngineeringBackground from './EngineeringBackground.vue'
 </template>
 
 <style scoped>
-.project-index { position:relative; z-index:1; isolation:isolate; background:#f5f0e5; color:#493522; min-height:calc(100svh - 64px); font-family:Arial,'Helvetica Neue','Microsoft YaHei',sans-serif; }
+.project-index { --field-bg:var(--wall, #f5f0e5); --field-ink:var(--room-ink, #493522); --field-muted:var(--room-muted, #806a53); --field-line:color-mix(in srgb, var(--field-ink) 48%, transparent); position:relative; z-index:1; isolation:isolate; background:var(--field-bg); color:var(--field-ink); min-height:calc(100svh - 64px); font-family:Arial,'Helvetica Neue','Microsoft YaHei',sans-serif; transition:background-color 1s ease, color 1s ease; }
+.project-index :deep(.engineering-paper) { background:linear-gradient(110deg, color-mix(in srgb, var(--field-ink) 4%, transparent), transparent 35%, color-mix(in srgb, var(--field-ink) 3%, transparent)); }
+.project-index :deep(.engineering-paper-grain) { opacity:.15; mix-blend-mode:soft-light; }
+.project-index :deep(.engineering-margin), .project-index :deep(.engineering-reference), .project-index :deep(.engineering-footnote) { color:var(--field-muted); }
+.project-index :deep(.field-art) { --field-art-paper:var(--field-bg); color:var(--field-muted); }
 .index-inner { position:relative; z-index:1; max-width:1280px; margin:0 auto; padding:44px clamp(24px,5vw,80px) 36px; }
-.index-masthead { display:flex; justify-content:space-between; gap:20px; border-top:2px solid #493522; padding-top:13px; font:11px/1.5 var(--blog-font-manuscript); letter-spacing:.06em; }
+.index-masthead { display:flex; justify-content:space-between; gap:20px; border-top:2px solid var(--field-line); padding-top:13px; font:11px/1.5 var(--blog-font-manuscript); letter-spacing:.06em; }
 .index-intro { margin:78px 0 74px; }
-.index-kicker { margin:0 0 20px; color:#806a53; font:10px/1.6 var(--blog-font-manuscript); letter-spacing:.1em; }
+.index-kicker { margin:0 0 20px; color:var(--field-muted); font:10px/1.6 var(--blog-font-manuscript); letter-spacing:.1em; }
 .index-intro h1 { margin:0; font-size:clamp(64px,8vw,116px); font-weight:700; line-height:.95; letter-spacing:-.065em; }
-.index-subtitle { margin:25px 0 0; font-family:var(--blog-font-manuscript); font-size:15px; line-height:1.8; color:#806a53; }
+.index-subtitle { margin:25px 0 0; font-family:var(--blog-font-manuscript); font-size:15px; line-height:1.8; color:var(--field-muted); }
 .index-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); list-style:none; margin:0; padding:0; }
-.index-field { position:relative; min-width:0; min-height:470px; padding:28px 38px 34px 0; border-top:1px solid #705743; display:grid; grid-template-columns:112px minmax(0,1fr); align-content:start; column-gap:25px; }
-.index-field:nth-child(even) { border-left:1px solid #70574355; padding-left:38px; padding-right:0; }
-.index-field:nth-last-child(-n+2) { border-bottom:1px solid #705743; }
+.index-field { position:relative; min-width:0; min-height:470px; padding:28px 38px 34px 0; border-top:1px solid var(--field-line); display:grid; grid-template-columns:112px minmax(0,1fr); align-content:start; column-gap:25px; }
+.index-field:nth-child(even) { border-left:1px solid var(--field-line); padding-left:38px; padding-right:0; }
+.index-field:nth-last-child(-n+2) { border-bottom:1px solid var(--field-line); }
 .field-number { font-size:clamp(64px,7vw,104px); font-weight:600; line-height:1; letter-spacing:-.075em; }
-.index-field:nth-child(3) .field-number,.index-field:nth-child(4) .field-number { color:transparent; -webkit-text-stroke:1px #62472f; }
+.index-field:nth-child(3) .field-number,.index-field:nth-child(4) .field-number { color:transparent; -webkit-text-stroke:1px var(--field-ink); }
 .field-copy { padding-top:8px; }
 .field-copy h2 { margin:0; font-size:clamp(22px,2.2vw,30px); line-height:1.2; font-weight:500; letter-spacing:-.035em; overflow-wrap:normal; }
 .field-name { margin:15px 0 0; font:14px/1.8 var(--blog-font-manuscript); }
-.field-description { max-width:30ch; margin:22px 0 0; color:#806a53; font-family:var(--blog-font-manuscript); font-size:12px; line-height:1.9; }
+.field-description { max-width:30ch; margin:22px 0 0; color:var(--field-muted); font-family:var(--blog-font-manuscript); font-size:12px; line-height:1.9; }
 .field-entry { position:absolute; inset:0; z-index:1; display:flex; align-items:flex-end; justify-content:flex-end; padding:0 38px 30px 0; color:inherit; text-decoration:none; font:11px/1.5 var(--blog-font-manuscript); letter-spacing:.03em; }
-.field-entry:focus-visible { outline:2px solid #62472f; outline-offset:-5px; }
+.field-entry:focus-visible { outline:2px solid var(--field-ink); outline-offset:-5px; }
 .field-illustration { position:absolute; bottom:70px; left:20px; width:250px; max-width:80%; height:167px; pointer-events:none; }
 .field-testing .field-illustration { left:32%; width:225px; height:150px; }
 .field-ai-agent .field-illustration { left:auto; right:24px; width:290px; height:193px; }
 .field-creative .field-illustration { left:auto; right:15px; width:265px; height:177px; }
-.index-colophon { display:flex; justify-content:space-between; gap:16px; padding-top:24px; color:#806a53; font:9px/1.6 var(--blog-font-manuscript); letter-spacing:.08em; }
+.index-colophon { display:flex; justify-content:space-between; gap:16px; padding-top:24px; color:var(--field-muted); font:9px/1.6 var(--blog-font-manuscript); letter-spacing:.08em; }
 @media (min-width:640px) and (max-width:1023px) {
   .index-field { grid-template-columns:1fr; min-height:540px; padding-right:24px; }
   .index-field:nth-child(even) { padding-left:24px; }
@@ -73,7 +77,7 @@ import EngineeringBackground from './EngineeringBackground.vue'
   .index-fields { grid-template-columns:1fr; }
   .index-field,.index-field:nth-child(even) { min-height:445px; padding:25px 0 30px; border-left:0; grid-template-columns:70px minmax(0,1fr); column-gap:20px; }
   .index-field:nth-last-child(-n+2) { border-bottom:0; }
-  .index-field:last-child { border-bottom:1px solid #705743; }
+  .index-field:last-child { border-bottom:1px solid var(--field-line); }
   .field-number { font-size:64px; }
   .field-copy h2 { font-size:23px; }
   .field-entry { padding-right:0; padding-bottom:25px; }
