@@ -11,7 +11,7 @@ npm ci
 npm run dev
 ```
 
-打开终端输出的地址（默认 `http://127.0.0.1:5173`）。首次没有锁文件时才使用 `npm install`。
+打开终端输出的地址（当前配置为 `http://127.0.0.1:5184`）。首次没有锁文件时才使用 `npm install`。
 
 ```bash
 npm run build     # 构建并检查内部死链
@@ -54,7 +54,29 @@ npm run preview   # 预览构建产物，默认 4173 端口
 
 ## 部署
 
-已经准备 GitHub Actions 工作流，推送到 `main` 或 `master` 后触发。请先在仓库 **Settings → Pages → Build and deployment → Source** 中选择 **GitHub Actions**。CI 自动从 Pages 配置获取部署子路径，适配项目站点和根域名站点。详见[部署说明](project-docs/DEPLOYMENT.md)。
+博客采用三个仓库分工：
 
-本次初始化不会自动提交、推送或发布到公网。
+| 仓库 | 用途 |
+| --- | --- |
+| [blog](https://github.com/yuyuxianxian74-debug/blog) | 保存博客源代码和 Markdown 内容。 |
+| [blog_pages](https://github.com/yuyuxianxian74-debug/blog_pages) | 保存构建后的静态文件，供 GitHub Pages 发布。 |
+| [blog_images](https://github.com/yuyuxianxian74-debug/blog_images) | 图床，存放需要通过链接引用的图片。 |
+
+线上地址：[xianyu 的博客](https://yuyuxianxian74-debug.github.io/blog_pages/)。发布仓库的 Pages 设置为 **Deploy from a branch → main → /(root)**。
+
+### 更新博客
+
+1. 在源码仓库中修改文章或页面，并检查内容。
+2. 在 PowerShell 中从源码仓库根目录执行以下命令，按发布地址的子路径构建：
+
+   ```powershell
+   $env:SITE_BASE = '/blog_pages/'
+   npm run build
+   Remove-Item Env:SITE_BASE
+   ```
+
+3. 将 `docs/.vitepress/dist/` **内部内容**同步到本地 `blog_pages` 仓库根目录，保留根目录的 `.nojekyll` 文件。更新时检查并清理不再属于网站的旧构建文件，避免误删仓库中其他内容。
+4. 分别检查、提交并推送 `blog` 和 `blog_pages` 的更改。在 `blog_pages` 的 Actions 页面确认部署成功，再访问线上地址检查效果。
+
+目前源码仓库已有的 GitHub Actions 工作流是向源码仓库自身部署的方案，**不会自动将构建产物同步到 `blog_pages`**。图床是可选的：项目本身使用的静态资源也可以随网站一起发布。
 
