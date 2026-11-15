@@ -22,7 +22,7 @@ function mixHex(a, b, t) {
   return '#' + start.map((value, i) => Math.round(value + (end[i] - value) * t).toString(16).padStart(2, '0')).join('')
 }
 
-function sync() {
+function sync(refreshHero = false) {
   const parts = new Intl.DateTimeFormat('en-GB', {
     timeZone: 'Asia/Shanghai', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23'
   }).format(new Date()).split(':').map(Number)
@@ -37,12 +37,15 @@ function sync() {
   const t = fraction * fraction * (3 - 2 * fraction)
   const wall = mixHex(palette[start][1], palette[end][1], t)
   root.style.setProperty('--wall', wall)
-  const heroWall = mixHex(palette[start][3], palette[end][3], t)
-  root.style.setProperty('--hero-wall', heroWall)
-  const heroRGB = rgb(heroWall)
-  const heroLight = heroRGB.reduce((sum, value, i) => sum + value * [.299, .587, .114][i], 0) > 150
-  root.style.setProperty('--hero-ink', heroLight ? '#30271f' : '#e5ddce')
-  root.style.setProperty('--hero-muted', heroLight ? '#655744' : '#b1a99b')
+  if (refreshHero) {
+    const heroWall = mixHex(palette[start][3], palette[end][3], t)
+    const heroRGB = rgb(heroWall)
+    const heroLight = heroRGB.reduce((sum, value, i) => sum + value * [.299, .587, .114][i], 0) > 150
+    root.dataset.heroTone = heroLight ? 'light' : 'dark'
+    root.style.setProperty('--hero-wall', heroWall)
+    root.style.setProperty('--hero-ink', heroLight ? '#30271f' : '#e5ddce')
+    root.style.setProperty('--hero-muted', heroLight ? '#655744' : '#b1a99b')
+  }
   root.style.setProperty('--desk', mixHex(palette[start][2], palette[end][2], t))
   const [r, g, b] = rgb(wall)
   const light = .299 * r + .587 * g + .114 * b > 150
@@ -53,13 +56,19 @@ function sync() {
   root.style.setProperty('--lace-opacity', light ? '.62' : '.22')
   document.querySelectorAll('[data-room-control]').forEach(control => { control.value = mode })
 }
-sync()
+sync(true)
+// Resample when entering the homepage through client-side navigation.
+document.addEventListener('writing-room-enter', () => sync(true))
+// Apply the first palette without animating from the CSS fallback.
+const ready = () => requestAnimationFrame(() => requestAnimationFrame(() => { root.dataset.roomReady = 'true' }))
+if (document.readyState === 'complete') ready()
+else window.addEventListener('load', ready, { once: true })
 document.addEventListener('change', event => {
   if (!event.target.matches('[data-room-control]')) return
   mode = event.target.value
   try { localStorage.setItem('writing-room-light', mode) } catch {}
-  sync()
+  sync(true)
 })
-document.addEventListener('visibilitychange', sync)
-window.addEventListener('pageshow', sync)
+document.addEventListener('visibilitychange', () => sync())
+window.addEventListener('pageshow', () => sync())
 setInterval(sync, 30000)

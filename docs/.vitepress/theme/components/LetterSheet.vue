@@ -13,7 +13,7 @@ defineEmits(['open'])
   <button class="desk-letter" :style="{ '--paper-texture': paperTexture }" :aria-label="`${post.isArchive ? '打开分类' : '阅读'}：${post.title}`" @click="$emit('open', post, $event)">
     <span class="letter-heading"><span>LETTER NO. {{ String(post.letterNumber || index + 1).padStart(3, '0') }}</span><span v-if="post.isArchive">{{ post.count }} LETTERS</span><time v-else :datetime="post.date">{{ post.date.replaceAll('-', '.') }}</time></span>
     <span class="letter-copy"><strong class="letter-title" :title="post.title">{{ post.title }}</strong><span v-if="excerpt" class="letter-excerpt">{{ excerpt }}</span></span>
-    <span class="letter-footer"><span class="letter-category">{{ post.category }}<br>{{ post.isArchive ? post.keywords.join(' · ') : post.readingTime || estimateReadingTime(post.html) }}</span><LetterStamp :category="post.category" /><span class="letter-read">{{ post.isArchive ? 'OPEN ARCHIVE' : 'READ LETTER' }} <span aria-hidden="true">→</span></span></span>
+    <span class="letter-footer"><span class="letter-category">{{ post.category }}<br>{{ post.isArchive ? post.keywords.join(' · ') : post.readingTime || estimateReadingTime(post.html) }}</span><LetterStamp :category="post.category" :archive-slug="post.isArchive ? post.slug : undefined" /><span class="letter-read">{{ post.isArchive ? 'OPEN ARCHIVE' : 'READ LETTER' }} <span aria-hidden="true">→</span></span></span>
   </button>
 </template>
 

@@ -1,6 +1,6 @@
 <script setup>
 import DefaultTheme from 'vitepress/theme'
-import { useData, useRouter, withBase } from 'vitepress'
+import { useData, useRouter } from 'vitepress'
 import { computed, nextTick, onMounted, onUnmounted, provide, ref } from 'vue'
 import LetterArticle from './components/LetterArticle.vue'
 import FloralMargins from './components/FloralMargins.vue'
@@ -8,7 +8,11 @@ import BeijingClock from './components/BeijingClock.vue'
 
 const { page } = useData()
 const isLetter = computed(() => /^mailbox\/[^/]+\/[^/]+\.md$/.test(page.value.relativePath))
-const hasMailboxClock = computed(() => page.value.relativePath === 'about.md' || page.value.relativePath === 'mailbox.md' || page.value.relativePath.startsWith('mailbox/') || page.value.relativePath.startsWith('projects/'))
+const showNavClock = computed(() => {
+  const path = page.value.relativePath
+  return ['about.md', 'mailbox.md', 'posts/index.md'].includes(path)
+    || path.startsWith('mailbox/') || path.startsWith('projects/')
+})
 const showReveal = ref(false)
 const router = useRouter()
 const pageTransition = ref('')
@@ -51,14 +55,6 @@ async function paperNavigate(url) {
 provide('paperNavigate', paperNavigate)
 let revealTimer
 onMounted(() => {
-  const light = document.createElement("link")
-  light.rel = "stylesheet"
-  light.href = withBase("/typewriter-demo/room.css?v=day-night-5")
-  document.head.append(light)
-  const clock = document.createElement("script")
-  clock.type = "module"
-  clock.src = withBase("/typewriter-demo/room.js?v=day-night-5")
-  document.head.append(clock)
   try {
     if (sessionStorage.getItem('paper-reveal') === '1') {
       sessionStorage.removeItem('paper-reveal')
@@ -80,10 +76,10 @@ onUnmounted(() => {
   <DefaultTheme.Layout v-else>
     <template #layout-top><FloralMargins v-if="page.relativePath !== 'index.md'" /><div v-if="showReveal && page.relativePath !== 'index.md'" class="paper-reveal" aria-hidden="true" /></template>
     <template #nav-bar-content-before>
-      <BeijingClock v-if="hasMailboxClock" class="nav-clock" />
+      <BeijingClock v-if="showNavClock" class="nav-clock" />
     </template>
     <template #nav-bar-content-after>
-      <label v-if="!hasMailboxClock" class="room-site-control"><select class="room-control" data-room-control aria-label="房间光线"><option value="auto">随北京时间</option><option value="dawn">清晨</option><option value="day">白天</option><option value="sunset">黄昏</option><option value="night">深夜</option></select></label>
+      <label v-if="!showNavClock" class="room-site-control"><select class="room-control" data-room-control aria-label="房间光线"><option value="auto">随北京时间</option><option value="dawn">清晨</option><option value="day">白天</option><option value="sunset">黄昏</option><option value="night">深夜</option></select></label>
     </template>
   </DefaultTheme.Layout>
   <div v-if="pageTransition" class="chapter-veil" :class="pageTransition" aria-hidden="true" />

@@ -11,6 +11,10 @@ const unpublished = readdirSync(articleRoot, { recursive:true }).filter(file => 
 
 // configure-pages supplies the actual base path in CI, including custom domains.
 const base = process.env.SITE_BASE || '/'
+// Inline the shared initializer so the first paint never waits for a network request.
+const roomInit = readFileSync(new URL('../public/typewriter-demo/room.js', import.meta.url), 'utf8')
+const roomStyle = `${base}typewriter-demo/room.css?v=day-night-7`
+const roomScript = `if (!document.documentElement.dataset.roomTime) {${roomInit}}`
 
 export default defineConfig({
   lang: 'zh-CN',
@@ -19,12 +23,29 @@ export default defineConfig({
   base,
   cleanUrls: true,
   // Building while previewing must not watch copied files in the output folder.
-  vite: { server: { watch: { ignored:['**/.vitepress/dist/**','**/.vitepress/.temp/**','**/.vitepress/cache/**'] } } },
+  vite: {
+    server: { watch: { ignored:['**/.vitepress/dist/**','**/.vitepress/.temp/**','**/.vitepress/cache/**'] } },
+    plugins: [{
+      name: 'writing-room-dev-palette',
+      apply: 'serve',
+      // VitePress injects its configured head tags after the app starts in dev.
+      transformIndexHtml() {
+        return [
+          { tag: 'link', attrs: { rel: 'stylesheet', href: roomStyle }, injectTo: 'head' },
+          { tag: 'script', attrs: { id: 'writing-room-init' }, children: roomScript, injectTo: 'head' }
+        ]
+      }
+    }]
+  },
   // Keep one Markdown source and expose each article at its own stable URL.
   rewrites: { 'content/articles/:category/:slug.md': 'mailbox/:category/:slug.md' },
   srcExclude: unpublished,
   lastUpdated: true,
-  head: [['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg?v=xianyu` }]],
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg?v=xianyu` }],
+    ['link', { rel: 'stylesheet', href: roomStyle }],
+    ['script', { id: 'writing-room-init' }, roomScript]
+  ],
   themeConfig: {
     siteTitle: false,
     nav: [

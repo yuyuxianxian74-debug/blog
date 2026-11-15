@@ -1,5 +1,5 @@
 <script setup>
-import { computed, inject, onMounted, onUnmounted, ref } from 'vue'
+import { computed, inject, onBeforeMount, onMounted, onUnmounted, ref } from 'vue'
 import { withBase } from 'vitepress'
 import { createPaperMaterial } from '../paperBurn.js'
 import { createPaperTextures } from '../paperText.js'
@@ -31,6 +31,10 @@ function openDiary(event) {
 }
 let disposed = false
 let disposeScene = () => {}
+
+onBeforeMount(() => {
+  document.dispatchEvent(new Event('writing-room-enter'))
+})
 
 onMounted(async () => {
   debug.value = import.meta.env.DEV && new URLSearchParams(location.search).get('paper-debug') === '1'
@@ -229,8 +233,9 @@ onMounted(async () => {
     sun.target.position.y = bounds.min.y + .10
     scene.add(sun.target)
 
-    // Sparse dust catches the same light that falls on the carriage and body.
-    const dustCount = 65
+    // Dust follows the spotlight cone. Warm flecks retain contrast on pale walls.
+    const lightBackdrop = document.documentElement.dataset.heroTone === 'light'
+    const dustCount = 88
     const dustBase = new Float32Array(dustCount * 3)
     const beamAxis = sun.target.position.clone().sub(sun.position)
     for (let i = 0; i < dustCount; i++) {
@@ -247,14 +252,17 @@ onMounted(async () => {
     dustSprite.width = dustSprite.height = 32
     const dustContext = dustSprite.getContext('2d')
     const halo = dustContext.createRadialGradient(16, 16, 0, 16, 16, 16)
-    halo.addColorStop(0, '#fff9e9')
-    halo.addColorStop(1, '#fff9e900')
+    halo.addColorStop(0, '#fff')
+    halo.addColorStop(.25, '#fffc')
+    halo.addColorStop(1, '#fff0')
     dustContext.fillStyle = halo
     dustContext.fillRect(0, 0, 32, 32)
     const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
-      map: new THREE.CanvasTexture(dustSprite), color: 0xffefd3,
-      size: .0023, transparent: true, opacity: .32, depthWrite: false,
-      blending: THREE.AdditiveBlending
+      map: new THREE.CanvasTexture(dustSprite),
+      color: lightBackdrop ? 0xae8354 : 0xffe9bc,
+      size: .004, transparent: true, opacity: lightBackdrop ? .48 : .65, depthWrite: false,
+      blending: lightBackdrop ? THREE.NormalBlending : THREE.AdditiveBlending,
+      toneMapped: false
     }))
     scene.add(dust)
     let dustTime = 0
@@ -316,6 +324,28 @@ onMounted(async () => {
       camera.top = halfHeight + 2 * halfHeight * overhead / height
       camera.bottom = -halfHeight
       camera.updateProjectionMatrix()
+
+      // Draw the visible beam along the same projected axis as the dust.
+      const sceneHeight = height + overhead
+      const source = sun.position.clone().project(camera)
+      const target = sun.target.position.clone().project(camera)
+      const endX = (target.x + 1) * roomWidth / 2
+      const endY = (1 - target.y) * sceneHeight / 2
+      const dx = (target.x - source.x) * roomWidth / 2
+      const dy = (source.y - target.y) * sceneHeight / 2
+      const angle = Math.atan2(dy, dx)
+      const startY = -32
+      const startX = endX + (startY - endY) * dx / dy
+      const normalX = -Math.sin(angle)
+      const normalY = Math.cos(angle)
+      const beamPolygon = widthScale => {
+        const radius = Math.min(135, Math.max(42, roomWidth * .14)) * widthScale
+        const corner = (x, y, width) => `${x + normalX * width}px ${y + normalY * width}px`
+        return `polygon(${corner(startX, startY, -radius * .22)}, ${corner(startX, startY, radius * .22)}, ${corner(endX, endY, radius)}, ${corner(endX, endY, -radius)})`
+      }
+      roomElement.style.setProperty('--beam-angle', `${angle + Math.PI / 2}rad`)
+      roomElement.style.setProperty('--beam-haze-shape', beamPolygon(1))
+      roomElement.style.setProperty('--beam-core-shape', beamPolygon(.48))
       renderer.shadowMap.needsUpdate = true
       renderer.render(scene, camera)
     }
@@ -715,23 +745,35 @@ onUnmounted(() => {
   overflow: hidden;
   background: var(--hero-wall, #181918);
   color: var(--hero-ink, #e5ddce);
-  transition: background-color 3s, color 3s;
   min-height: 100svh;
   padding: 60px 0 24px;
 }
 .window-glow {
+  --ray-light: 255 230 178;
+  --ray-edge: 221 189 130;
   position: absolute;
   z-index: -1;
-  inset: -8% -10% -5% -8%;
-  filter: blur(22px);
+  inset: 0;
+  filter: blur(11px);
   pointer-events: none;
 }
-.window-glow::before {
+:global(html[data-hero-tone='light']) .window-glow {
+  --ray-light: 255 252 232;
+  --ray-edge: 197 144 79;
+}
+.window-glow::before,
+.window-glow::after {
   content: '';
   position: absolute;
   inset: 0;
-  clip-path: polygon(0 0, 5% 0, 72% 82%, 41% 92%);
-  background: linear-gradient(150deg, #f4e7cc12 0%, #e8dbc225 40%, #e8dbc230 65%, transparent 92%);
+}
+.window-glow::before {
+  background: linear-gradient(var(--beam-angle, 145deg), rgb(var(--ray-edge) / .24), rgb(var(--ray-edge) / .14) 52%, transparent 90%);
+  clip-path: var(--beam-haze-shape, polygon(0 0, 14% 0, 77% 76%, 35% 92%));
+}
+.window-glow::after {
+  background: linear-gradient(var(--beam-angle, 145deg), rgb(var(--ray-light) / .7), rgb(var(--ray-light) / .34) 38%, rgb(var(--ray-light) / .17) 57%, transparent 88%);
+  clip-path: var(--beam-core-shape, polygon(3% 0, 9% 0, 62% 75%, 43% 83%));
 }
 .static-room-copy { position: relative; z-index: 2; text-align: center; padding: 0 20px; }
 .room-clock { position: absolute; top: 20px; right: clamp(20px, 5vw, 64px); z-index: 3; padding: 0; color: var(--hero-ink, #e5ddce); pointer-events: none; }
