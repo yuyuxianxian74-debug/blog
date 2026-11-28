@@ -7,6 +7,12 @@ import BeijingClock from './BeijingClock.vue'
 
 const host = ref(null)
 const status = ref('loading')
+const dayPoster = withBase('/images/typewriter-poster-day.webp')
+const nightPoster = withBase('/images/typewriter-poster-night.webp')
+const posterStyle = {
+  '--room-poster-day': `url("${dayPoster}")`,
+  '--room-poster-night': `url("${nightPoster}")`
+}
 const debug = ref(false)
 const markerVisible = ref(true)
 let setMarkerVisible = () => {}
@@ -16,8 +22,9 @@ const leaving = ref(false)
 const section = ref('diary')
 const currentSection = computed(() => section.value === 'diary'
   ? { title: 'MY DIARY', description: 'THE WRITING DESK', cta: '翻开手记 ↗', target: '/mailbox' }
-  : { title: 'MY PROJECTS', description: 'THE PROJECT ARCHIVE', cta: '探索我的作品 ↗', target: '/projects' })
+  : { title: 'MY PROJECTS', description: 'THE PROJECT ARCHIVE', cta: '探索我的作品 ↗', target: '/projects/' })
 let departureTarget = '/mailbox'
+const departureAnimationLimit = 3200
 const changePage = inject('paperNavigate')
 let beginDeparture = () => {}
 function openDiary(event) {
@@ -38,6 +45,13 @@ onBeforeMount(() => {
 
 onMounted(async () => {
   debug.value = import.meta.env.DEV && new URLSearchParams(location.search).get('paper-debug') === '1'
+  const lightBackdrop = document.documentElement.dataset.heroTone === 'light'
+  const poster = new Image()
+  poster.fetchPriority = 'high'
+  poster.src = lightBackdrop ? dayPoster : nightPoster
+  await poster.decode().catch(() => {})
+  if (disposed) return
+
   try {
     const [THREE, { GLTFLoader }, { RoomEnvironment }] = await Promise.all([
       import('three'),
@@ -56,6 +70,7 @@ onMounted(async () => {
     renderer.shadowMap.needsUpdate = true
     renderer.domElement.setAttribute('aria-label', '奶油色复古机械打字机')
     renderer.domElement.setAttribute('role', 'img')
+    renderer.domElement.setAttribute('aria-hidden', 'true')
     host.value.append(renderer.domElement)
 
     const scene = new THREE.Scene()
@@ -89,35 +104,98 @@ onMounted(async () => {
     let visibilityObserver
     let sceneVisible = true
     let frame = 0
+    let departureTimer
     let motionPreference
     let onMotionChange
     let onVisibilityChange
     let manuscriptTextures = []
+    const modelRequest = new AbortController()
+
+    function disposeObjects(root, extraTextures = []) {
+      const geometries = new Set()
+      const materials = new Set()
+      const textures = new Set(extraTextures)
+      root.traverse(object => {
+        if (object.geometry) geometries.add(object.geometry)
+        const objectMaterials = Array.isArray(object.material) ? object.material : [object.material]
+        for (const material of objectMaterials) {
+          if (material) materials.add(material)
+        }
+      })
+      for (const geometry of geometries) geometry.dispose()
+      for (const material of materials) {
+        for (const value of Object.values(material)) {
+          if (value?.isTexture) textures.add(value)
+        }
+        material.dispose()
+      }
+      const bitmaps = new Set()
+      for (const texture of textures) {
+        if (typeof ImageBitmap === 'function' && texture.image instanceof ImageBitmap) bitmaps.add(texture.image)
+        texture.dispose()
+      }
+      for (const bitmap of bitmaps) bitmap.close()
+    }
+
     disposeScene = () => {
+      disposeScene = () => {}
+      modelRequest.abort()
       observer?.disconnect()
       visibilityObserver?.disconnect()
       cancelAnimationFrame(frame)
+      window.clearTimeout(departureTimer)
       motionPreference?.removeEventListener('change', onMotionChange)
       if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange)
-      for (const texture of manuscriptTextures) texture.dispose()
-      scene.traverse(object => {
-        object.geometry?.dispose()
-        const materials = Array.isArray(object.material) ? object.material : [object.material]
-        for (const material of materials) {
-          if (!material) continue
-          for (const value of Object.values(material)) if (value?.isTexture) value.dispose()
-          material.dispose()
-        }
-      })
+      disposeObjects(scene, manuscriptTextures)
+      scene.clear()
+      sun.shadow.dispose()
       environment.dispose()
+      renderer.forceContextLoss()
       renderer.dispose()
       renderer.domElement.remove()
     }
 
-    const { scene: model } = await new GLTFLoader().loadAsync(withBase('/models/typewriter-cream.glb'))
+    const loader = new GLTFLoader()
+    const modelUrl = withBase('/models/typewriter-cream.glb')
+    const modelBase = THREE.LoaderUtils.extractUrlBase(modelUrl)
+    async function loadTypewriter() {
+      const useOriginalModel = import.meta.env.DEV && new URLSearchParams(location.search).get('typewriter') === 'full'
+      if (!useOriginalModel) {
+        try {
+          const { MeshoptDecoder } = await import('three/addons/libs/meshopt_decoder.module.js')
+          if (MeshoptDecoder.supported) {
+            const response = await fetch(withBase('/models/typewriter-cream-lite.glb'), { signal: modelRequest.signal })
+            if (!response.ok) throw new Error(`Lightweight typewriter unavailable (${response.status})`)
+            loader.setMeshoptDecoder(MeshoptDecoder)
+            return await loader.parseAsync(await response.arrayBuffer(), modelBase)
+          }
+        } catch (error) {
+          if (disposed) throw error
+          console.warn('轻量打字机模型加载失败，切换到原模型。', error)
+        }
+      }
+
+      if (typeof DecompressionStream === 'function') {
+        try {
+          const response = await fetch(`${modelUrl}.gz`, { signal: modelRequest.signal })
+          if (!response.ok || !response.body) throw new Error('Compressed model unavailable')
+          // Vite serves .gz with Content-Encoding, so Fetch has already decoded it.
+          const stream = response.headers.get('Content-Encoding') === 'gzip'
+            ? response.body
+            : response.body.pipeThrough(new DecompressionStream('gzip'))
+          const bytes = await new Response(stream).arrayBuffer()
+          return await loader.parseAsync(bytes, modelBase)
+        } catch (error) {
+          if (disposed) throw error
+        }
+      }
+      const response = await fetch(modelUrl, { signal: modelRequest.signal })
+      if (!response.ok) throw new Error(`Typewriter model unavailable (${response.status})`)
+      return loader.parseAsync(await response.arrayBuffer(), modelBase)
+    }
+    const { scene: model } = await loadTypewriter()
     if (disposed) {
-      scene.add(model)
-      disposeScene()
+      disposeObjects(model)
       return
     }
     scene.add(model)
@@ -125,16 +203,18 @@ onMounted(async () => {
       Backspace: '←', Lock: 'LOCK', ShiftLeft: 'SHIFT', ShiftRight: 'SHIFT', Tab: 'TAB',
       Symbol_44: ',', Symbol_46: '.', Symbol_47: '/', Symbol_59: ';'
     }
+    const softenedMaterials = new Set()
     model.traverse(object => {
-      if (object.isMesh && object.name.startsWith('Cap_Key_')) {
+      if (!object.isMesh) return
+      if (object.name.startsWith('Cap_Key_')) {
         const keyName = object.name.slice('Cap_Key_'.length)
         const label = keyLabels[keyName] || keyName
         const canvas = document.createElement('canvas')
         canvas.width = canvas.height = 256
         const context = canvas.getContext('2d')
-        context.fillStyle = '#e9e0ce'
+        context.fillStyle = '#f5e5ca'
         context.fillRect(0, 0, 256, 256)
-        context.fillStyle = '#30281f'
+        context.fillStyle = '#5b4838'
         context.font = label.length > 1 ? 'bold 44px "Courier New"' : 'bold 136px "Courier New"'
         context.textAlign = 'center'
         context.textBaseline = 'middle'
@@ -153,19 +233,24 @@ onMounted(async () => {
         }
         object.geometry.setAttribute('uv', new THREE.BufferAttribute(uv, 2))
         object.material = new THREE.MeshPhysicalMaterial({
-          map: texture, roughness: .37, metalness: .015,
-          clearcoat: .27, clearcoatRoughness: .3
+          map: texture, roughness: .63, metalness: .015,
+          clearcoat: .08, clearcoatRoughness: .55
         })
+      } else if (!softenedMaterials.has(object.material)) {
+        const material = object.material
+        softenedMaterials.add(material)
+        const isEnamel = material.name.includes('Warm ivory enamel')
+        if (isEnamel) material.color.setHex(0xfff0d9)
+        material.roughnessMap = null
+        material.roughness = isEnamel ? .68 : .6
+        material.metalness *= isEnamel ? .18 : .5
+        material.normalScale.multiplyScalar(isEnamel ? .28 : .55)
+        material.clearcoat = isEnamel ? .1 : .04
+        material.clearcoatRoughness = .54
+        material.needsUpdate = true
       }
-      if (object.isMesh && object.material.name.includes('Warm ivory enamel')) {
-        object.material.clearcoat = .28
-        object.material.clearcoatRoughness = .3
-        object.material.needsUpdate = true
-      }
-      if (object.isMesh) {
-        object.castShadow = true
-        object.receiveShadow = true
-      }
+      object.castShadow = true
+      object.receiveShadow = true
     })
     const anchor = model.getObjectByName('PaperSpawnPoint')
     if (!anchor) throw new Error('模型中没有 PaperSpawnPoint')
@@ -233,34 +318,43 @@ onMounted(async () => {
     sun.target.position.y = bounds.min.y + .10
     scene.add(sun.target)
 
-    // Dust follows the spotlight cone. Warm flecks retain contrast on pale walls.
-    const lightBackdrop = document.documentElement.dataset.heroTone === 'light'
-    const dustCount = 88
+    // Spread dust across the light shaft and fade it toward the rim and desk.
+    const dustCount = 76
     const dustBase = new Float32Array(dustCount * 3)
+    const dustColors = new Float32Array(dustCount * 4)
     const beamAxis = sun.target.position.clone().sub(sun.position)
+    const beamSide = new THREE.Vector3().crossVectors(beamAxis, camera.up).normalize()
+    const beamUp = new THREE.Vector3().crossVectors(beamAxis, beamSide).normalize()
     for (let i = 0; i < dustCount; i++) {
-      const t = .42 + (i * .61803398875 % 1) * .55
+      const t = .38 + (i * .61803398875 % 1) * .59
+      const spread = Math.sqrt(i * .754877666 % 1)
+      const angle = i * 2.39996323
+      const radius = (.02 + t * .075) * spread
       const point = sun.position.clone().addScaledVector(beamAxis, t)
-      const radius = .025 + t * .085
-      point.x += Math.sin(i * 12.4) * radius
-      point.z += Math.cos(i * 7.1) * radius
+      point.addScaledVector(beamSide, Math.cos(angle) * radius)
+      point.addScaledVector(beamUp, Math.sin(angle) * radius)
       dustBase.set(point.toArray(), i * 3)
+      const variation = .46 + .54 * (i * .56984029 % 1)
+      const alpha = variation * (1 - .65 * spread ** 2) * (1 - THREE.MathUtils.smoothstep(t, .69, 1))
+      dustColors.set([1, 1, 1, alpha], i * 4)
     }
     const dustGeometry = new THREE.BufferGeometry()
     dustGeometry.setAttribute('position', new THREE.BufferAttribute(dustBase.slice(), 3))
+    dustGeometry.setAttribute('color', new THREE.BufferAttribute(dustColors, 4))
     const dustSprite = document.createElement('canvas')
     dustSprite.width = dustSprite.height = 32
     const dustContext = dustSprite.getContext('2d')
     const halo = dustContext.createRadialGradient(16, 16, 0, 16, 16, 16)
     halo.addColorStop(0, '#fff')
-    halo.addColorStop(.25, '#fffc')
+    halo.addColorStop(.32, '#fff8')
     halo.addColorStop(1, '#fff0')
     dustContext.fillStyle = halo
     dustContext.fillRect(0, 0, 32, 32)
     const dust = new THREE.Points(dustGeometry, new THREE.PointsMaterial({
       map: new THREE.CanvasTexture(dustSprite),
       color: lightBackdrop ? 0xae8354 : 0xffe9bc,
-      size: .004, transparent: true, opacity: lightBackdrop ? .48 : .65, depthWrite: false,
+      size: .0036, vertexColors: true, transparent: true,
+      opacity: lightBackdrop ? .54 : .72, depthWrite: false,
       blending: lightBackdrop ? THREE.NormalBlending : THREE.AdditiveBlending,
       toneMapped: false
     }))
@@ -277,14 +371,99 @@ onMounted(async () => {
       positions.needsUpdate = true
     }
 
+    const floorY = bounds.min.y - .0005
+    const beamFootprint = sun.position.clone().addScaledVector(beamAxis, (floorY - sun.position.y) / beamAxis.y)
+    const deskDirection = new THREE.Vector3(beamAxis.x, 0, beamAxis.z).normalize()
+    const deskMask = document.createElement('canvas')
+    deskMask.width = deskMask.height = 128
+    const deskContext = deskMask.getContext('2d')
+    const falloff = deskContext.createRadialGradient(64, 64, 0, 64, 64, 64)
+    falloff.addColorStop(0, '#fff')
+    falloff.addColorStop(.22, '#ddd')
+    falloff.addColorStop(.52, '#777')
+    falloff.addColorStop(.76, '#272727')
+    falloff.addColorStop(1, '#000')
+    deskContext.fillStyle = falloff
+    deskContext.fillRect(0, 0, 128, 128)
+
+    // Follow the spotlight to the desk and let the floor shadow fall over the glow.
+    const lightPool = new THREE.Mesh(
+      new THREE.PlaneGeometry(1.26, .95),
+      new THREE.MeshBasicMaterial({
+        color: lightBackdrop ? 0xfff7de : 0xc29a6c,
+        alphaMap: new THREE.CanvasTexture(deskMask),
+        transparent: true,
+        opacity: lightBackdrop ? .48 : .32,
+        depthWrite: false,
+        toneMapped: false
+      })
+    )
+    lightPool.position.copy(beamFootprint).addScaledVector(deskDirection, -.19)
+    lightPool.position.y = floorY - .0005
+    lightPool.rotation.x = -Math.PI / 2
+    lightPool.rotateZ(-Math.atan2(deskDirection.z, deskDirection.x))
+    lightPool.renderOrder = -2
+    scene.add(lightPool)
+
     const floor = new THREE.Mesh(
       new THREE.PlaneGeometry(3, 3),
-      new THREE.ShadowMaterial({ color: 0x5c4531, opacity: .23 })
+      new THREE.ShadowMaterial({
+        color: lightBackdrop ? 0x6b5540 : 0x13110f,
+        opacity: lightBackdrop ? .25 : .34,
+        depthWrite: false
+      })
     )
     floor.rotation.x = -Math.PI / 2
-    floor.position.y = bounds.min.y - .0005
+    floor.position.y = floorY
     floor.receiveShadow = true
+    floor.renderOrder = -1
     scene.add(floor)
+
+    const paperShadowRay = new THREE.Vector3()
+    const paperShadowEdge = new THREE.Vector3()
+    function createPaperShadow() {
+      const shadow = new THREE.Mesh(
+        new THREE.PlaneGeometry(1, 1),
+        new THREE.MeshBasicMaterial({
+          color: lightBackdrop ? 0x6a543f : 0x1b140e,
+          alphaMap: lightPool.material.alphaMap,
+          transparent: true,
+          opacity: 0,
+          depthWrite: false,
+          toneMapped: false
+        })
+      )
+      shadow.rotation.x = -Math.PI / 2
+      shadow.visible = false
+      shadow.renderOrder = -1
+      scene.add(shadow)
+      return shadow
+    }
+
+    function updatePaperShadow(entry) {
+      const { mesh, shadow, age } = entry
+      const height = mesh.position.y - floorY
+      paperShadowRay.copy(mesh.position).sub(sun.position)
+      if (height <= 0 || paperShadowRay.y >= -.12) {
+        shadow.visible = false
+        return
+      }
+      shadow.position.copy(mesh.position).addScaledVector(paperShadowRay, -height / paperShadowRay.y)
+      shadow.position.y = floorY + .0002
+      const distance = Math.hypot(shadow.position.x - lightPool.position.x, shadow.position.z - lightPool.position.z)
+      const withinLight = 1 - THREE.MathUtils.smoothstep(distance, .14, .50)
+      const heightFade = 1 - THREE.MathUtils.smoothstep(height, .16, .62)
+      const departureFade = burnTime < 0 ? 1 : 1 - THREE.MathUtils.smoothstep(burnTime, 0, .65)
+      shadow.material.opacity = .24 * withinLight * heightFade * departureFade
+        * THREE.MathUtils.smoothstep(age, 0, .15) * mesh.material.opacity
+      shadow.visible = shadow.material.opacity > .003
+      if (!shadow.visible) return
+
+      paperShadowEdge.set(1, 0, 0).applyQuaternion(mesh.quaternion)
+      shadow.rotation.z = -Math.atan2(paperShadowEdge.z, paperShadowEdge.x)
+      const softness = 1 + height * 1.4
+      shadow.scale.set(paperWidth * 1.4 * softness, paperHeight * (.85 + height) * softness, 1)
+    }
 
     const marker = new THREE.Group()
     if (debug.value) {
@@ -311,49 +490,47 @@ onMounted(async () => {
       const overhead = host.value.getBoundingClientRect().top - roomElement.getBoundingClientRect().top
       const roomWidth = roomElement.clientWidth
       const sideSpace = Math.max(0, (roomWidth - width) / 2)
-      renderer.setSize(roomWidth, height + overhead)
+      const deskExtension = parseFloat(getComputedStyle(host.value).marginBottom)
+      const sceneHeight = height + overhead + deskExtension
+      renderer.setSize(roomWidth, sceneHeight)
       renderer.domElement.style.position = 'absolute'
       renderer.domElement.style.top = -overhead + 'px'
       renderer.domElement.style.left = -sideSpace + 'px'
       renderer.domElement.style.maxWidth = 'none'
+      renderer.domElement.style.maskImage = `linear-gradient(#000 calc(100% - ${deskExtension * .72}px), transparent)`
       const aspect = width / height
       const halfHeight = Math.max(viewSize.y / 2, viewSize.x / (2 * aspect)) * 1.18
       const lateralView = 2 * halfHeight * sideSpace / height
       camera.left = -halfHeight * aspect - lateralView
       camera.right = halfHeight * aspect + lateralView
       camera.top = halfHeight + 2 * halfHeight * overhead / height
-      camera.bottom = -halfHeight
+      camera.bottom = -halfHeight - 2 * halfHeight * deskExtension / height
       camera.updateProjectionMatrix()
 
       // Draw the visible beam along the same projected axis as the dust.
-      const sceneHeight = height + overhead
       const source = sun.position.clone().project(camera)
-      const target = sun.target.position.clone().project(camera)
+      const target = beamFootprint.clone().project(camera)
       const endX = (target.x + 1) * roomWidth / 2
       const endY = (1 - target.y) * sceneHeight / 2
       const dx = (target.x - source.x) * roomWidth / 2
       const dy = (source.y - target.y) * sceneHeight / 2
-      const angle = Math.atan2(dy, dx)
-      const startY = -32
+      const startY = -64
       const startX = endX + (startY - endY) * dx / dy
-      const normalX = -Math.sin(angle)
-      const normalY = Math.cos(angle)
-      const beamPolygon = widthScale => {
-        const radius = Math.min(135, Math.max(42, roomWidth * .14)) * widthScale
-        const corner = (x, y, width) => `${x + normalX * width}px ${y + normalY * width}px`
-        return `polygon(${corner(startX, startY, -radius * .22)}, ${corner(startX, startY, radius * .22)}, ${corner(endX, endY, radius)}, ${corner(endX, endY, -radius)})`
-      }
-      roomElement.style.setProperty('--beam-angle', `${angle + Math.PI / 2}rad`)
-      roomElement.style.setProperty('--beam-haze-shape', beamPolygon(1))
-      roomElement.style.setProperty('--beam-core-shape', beamPolygon(.48))
+      const length = Math.hypot(endX - startX, endY - startY)
+      roomElement.style.setProperty('--beam-x', `${startX}px`)
+      roomElement.style.setProperty('--beam-y', `${startY}px`)
+      roomElement.style.setProperty('--beam-angle', `${Math.atan2(dy, dx)}rad`)
+      roomElement.style.setProperty('--beam-length', `${length * 1.17}px`)
       renderer.shadowMap.needsUpdate = true
       renderer.render(scene, camera)
     }
     observer = new ResizeObserver(resize)
     observer.observe(host.value)
-    visibilityObserver = new IntersectionObserver(([entry]) => { sceneVisible = entry.isIntersecting })
+    visibilityObserver = new IntersectionObserver(([entry]) => {
+      sceneVisible = entry.isIntersecting
+      syncFrame()
+    })
     visibilityObserver.observe(host.value)
-    status.value = 'ready'
     resize()
 
     motionPreference = matchMedia('(prefers-reduced-motion: reduce)')
@@ -374,40 +551,63 @@ onMounted(async () => {
     let releaseStarted = false
     let sheetNumber = 0
     let burnTime = -1
-    const burnDelay = .2
-    const burnDuration = 2.2
-    const burnStagger = .03
-    const ashTail = .35
+    const burnDelay = .1
+    const burnDuration = 1.5
+    const burnStagger = .018
+    const ashTail = .22
     const feedPause = 50
     const feedDuration = 700
     const releaseDuration = 240
+    const keyStrikeInterval = .27
     let ash = null
     let navigating = false
-    function enterDiary() {
+    function enterDiary(skipTransition = false) {
       if (disposed || navigating) return
       navigating = true
+      window.clearTimeout(departureTimer)
       feedPhase.value = 'navigating'
-      if (changePage) changePage(withBase(departureTarget))
-      else location.assign(withBase(departureTarget))
+      const url = withBase(departureTarget)
+      if (changePage && !skipTransition) changePage(url, { fromBlack: !motionPreference.matches })
+      else location.assign(url)
     }
     beginDeparture = () => {
       feedPhase.value = 'finishing'
-      if (motionPreference.matches) enterDiary()
+      if (motionPreference.matches) {
+        enterDiary()
+        return
+      }
+      // The frame-based burn can stall on a slow or suspended renderer.
+      departureTimer = window.setTimeout(() => enterDiary(true), departureAnimationLimit)
+      syncFrame()
     }
     const flyingPages = []
     const turn = new THREE.Quaternion()
     const angles = new THREE.Euler()
     let minimumOffset = 0
     let maximumOffset = 0
-    onVisibilityChange = () => { previousTime = 0 }
+    function canAnimate() {
+      return !disposed && !motionPreference.matches && !document.hidden && (sceneVisible || leaving.value)
+    }
+
+    function syncFrame() {
+      if (canAnimate()) {
+        if (!frame) frame = requestAnimationFrame(tick)
+      } else {
+        cancelAnimationFrame(frame)
+        frame = 0
+        previousTime = 0
+      }
+    }
+
+    onVisibilityChange = syncFrame
     document.addEventListener('visibilitychange', onVisibilityChange)
 
     function setFeed(progress, seconds = 0) {
       const envelope = Math.min(1, progress / .06, (1 - progress) / .06)
       const pulse = (Math.sin(seconds * Math.PI * 8) + .18 * Math.sin(seconds * Math.PI * 16)) / 1.18
       const vibration = pulse * envelope
-      const strike = Math.floor(seconds / .17)
-      const strikeTime = (seconds % .17) / .135
+      const strike = Math.floor(seconds / keyStrikeInterval)
+      const strikeTime = (seconds % keyStrikeInterval) / .135
       const depression = strikeTime < 1 ? Math.sin(strikeTime * Math.PI) ** .8 * envelope : 0
       const activeKey = keySequence.length ? (strike * 7 + sheetNumber * 5) % keySequence.length : -1
       for (const [index, key] of keySequence.entries()) {
@@ -441,9 +641,11 @@ onMounted(async () => {
     }
 
     function removeFlyingPage(entry) {
-      scene.remove(entry.mesh)
+      scene.remove(entry.mesh, entry.shadow)
       entry.mesh.geometry.dispose()
       entry.mesh.material.dispose()
+      entry.shadow.geometry.dispose()
+      entry.shadow.material.dispose()
       flyingPages.splice(flyingPages.indexOf(entry), 1)
     }
 
@@ -496,7 +698,7 @@ onMounted(async () => {
       flyingPages.push({
         mesh: paper, origin: paper.position.clone(), orientation: paper.quaternion.clone(),
         base: new Float32Array(vertices.array), age: 0, lane: sheetNumber++, path, rotations, flex,
-        duration: 12 + (lane % 4) * .9, pivotY: pivot.y
+        duration: 12 + (lane % 4) * .9, pivotY: pivot.y, shadow: createPaperShadow()
       })
       if (flyingPages.length > 18) removeFlyingPage(flyingPages[0])
       if (leaving.value) {
@@ -575,6 +777,7 @@ onMounted(async () => {
         entry.mesh.geometry.computeVertexNormals()
         entry.mesh.material.transparent = true
         entry.mesh.material.opacity = burnTime < 0 ? Math.min(1, (entry.duration - t) / .65) : 1
+        updatePaperShadow(entry)
       }
       if (debug.value && host.value) {
         host.value.dataset.flyingCount = String(flyingPages.length)
@@ -583,12 +786,8 @@ onMounted(async () => {
     }
 
     function tick(time) {
-      if (disposed) return
-      if (document.hidden || (!sceneVisible && !leaving.value)) {
-        previousTime = time
-        frame = requestAnimationFrame(tick)
-        return
-      }
+      frame = 0
+      if (!canAnimate()) return
       const delta = previousTime ? time - previousTime : 0
       previousTime = time
       driftDust(Math.min(delta / 1000, .05))
@@ -623,10 +822,10 @@ onMounted(async () => {
         const shade = .55 * burnRatio * burnRatio + .45 * closingRatio * closingRatio * (3 - 2 * closingRatio)
         host.value?.closest('.static-writing-room').style.setProperty('--scene-shade', shade.toFixed(4))
         if (allBurned && burnTime > burnCompleteAt + ashTail) enterDiary()
-        frame = requestAnimationFrame(tick)
+        syncFrame()
         return
       }
-      if (!document.hidden) elapsed += delta
+      elapsed += leaving.value ? delta * 2 : delta
       const timeInFeed = Math.max(0, elapsed - feedPause)
       const position = Math.min(1, timeInFeed / feedDuration)
       const progress = position * position * (3 - 2 * position)
@@ -662,11 +861,12 @@ onMounted(async () => {
       }
       updateFlyingPages(document.hidden ? 0 : delta / 1000)
       renderer.render(scene, camera)
-      frame = requestAnimationFrame(tick)
+      syncFrame()
     }
     replayFeed = () => {
       if (leaving.value) return
       cancelAnimationFrame(frame)
+      frame = 0
       elapsed = 0
       previousTime = 0
       lastProgress = -1
@@ -685,7 +885,7 @@ onMounted(async () => {
         setFeed(0)
         renderer.render(scene, camera)
         feedPhase.value = 'loaded'
-        frame = requestAnimationFrame(tick)
+        syncFrame()
       }
     }
     onMotionChange = () => {
@@ -694,6 +894,8 @@ onMounted(async () => {
     }
     motionPreference.addEventListener('change', onMotionChange)
     replayFeed()
+    renderer.domElement.removeAttribute('aria-hidden')
+    status.value = 'ready'
   } catch (error) {
     disposeScene()
     if (!disposed) {
@@ -721,12 +923,8 @@ onUnmounted(() => {
         <button type="button" :aria-pressed="section === 'projects'" :disabled="leaving" @click="section = 'projects'">PROJECTS</button>
       </div>
     </div>
-    <div ref="host" class="static-model" :data-feed-phase="feedPhase">
-      <p v-if="status === 'loading'" class="model-status" role="status">写作室正在准备中…</p>
-      <div v-if="status === 'error'" class="model-error" role="status">
-        <img :src="withBase('/images/typewriter-preview.png')" alt="奶油色复古打字机预览">
-        <p>三维模型暂时无法加载，已显示预览图。</p>
-      </div>
+    <div ref="host" class="static-model" :class="{ 'is-model-ready': status === 'ready' }" :style="posterStyle" :data-feed-phase="feedPhase">
+      <div class="model-poster" role="img" aria-label="奶油色复古打字机预览" :aria-hidden="status === 'ready'" />
     </div>
     <label v-if="debug && status === 'ready'" class="paper-debug-control">
       <input v-model="markerVisible" type="checkbox" @change="setMarkerVisible(markerVisible)">
@@ -743,37 +941,42 @@ onUnmounted(() => {
   position: relative;
   isolation: isolate;
   overflow: hidden;
-  background: var(--hero-wall, #181918);
+  background:
+    radial-gradient(ellipse 74% 55% at 44% 76%, rgb(var(--desk-ambient, 177 135 89) / .09), transparent),
+    var(--hero-wall, #181918);
   color: var(--hero-ink, #e5ddce);
   min-height: 100svh;
   padding: 60px 0 24px;
 }
+:global(html[data-hero-tone='light'] .static-writing-room) { --desk-ambient: 255 250 222; }
 .window-glow {
   --ray-light: 255 230 178;
-  --ray-edge: 221 189 130;
+  --ray-haze: 209 170 119;
+  --ray-strength: .48;
   position: absolute;
   z-index: -1;
   inset: 0;
-  filter: blur(11px);
   pointer-events: none;
-}
-:global(html[data-hero-tone='light']) .window-glow {
-  --ray-light: 255 252 232;
-  --ray-edge: 197 144 79;
-}
-.window-glow::before,
-.window-glow::after {
-  content: '';
-  position: absolute;
-  inset: 0;
+  mask-image: linear-gradient(to right, transparent, #000 clamp(14px, 4vw, 40px), #000);
 }
 .window-glow::before {
-  background: linear-gradient(var(--beam-angle, 145deg), rgb(var(--ray-edge) / .24), rgb(var(--ray-edge) / .14) 52%, transparent 90%);
-  clip-path: var(--beam-haze-shape, polygon(0 0, 14% 0, 77% 76%, 35% 92%));
+  content: '';
+  position: absolute;
+  left: var(--beam-x, 12%);
+  top: var(--beam-y, -64px);
+  width: var(--beam-length, 83vmin);
+  height: clamp(100px, 31vw, 345px);
+  transform: translateY(-50%) rotate(var(--beam-angle, 55deg));
+  transform-origin: left center;
+  background:
+    radial-gradient(ellipse 98% 31% at 0% 49%, rgb(var(--ray-light) / var(--ray-strength)), rgb(var(--ray-light) / .19) 34%, rgb(var(--ray-light) / .065) 65%, transparent 100%),
+    radial-gradient(ellipse 100% 50% at 6% 51%, rgb(var(--ray-haze) / .24), rgb(var(--ray-haze) / .10) 48%, rgb(var(--ray-haze) / .03) 77%, transparent 100%);
+  mask-image: conic-gradient(from 0deg at -16% 50%, transparent 59deg, #0004 73deg, #000 83deg 97deg, #0004 107deg, transparent 121deg);
 }
-.window-glow::after {
-  background: linear-gradient(var(--beam-angle, 145deg), rgb(var(--ray-light) / .7), rgb(var(--ray-light) / .34) 38%, rgb(var(--ray-light) / .17) 57%, transparent 88%);
-  clip-path: var(--beam-core-shape, polygon(3% 0, 9% 0, 62% 75%, 43% 83%));
+:global(html[data-hero-tone='light'] .window-glow) {
+  --ray-light: 255 253 238;
+  --ray-haze: 207 158 94;
+  --ray-strength: .83;
 }
 .static-room-copy { position: relative; z-index: 2; text-align: center; padding: 0 20px; }
 .room-clock { position: absolute; top: 20px; right: clamp(20px, 5vw, 64px); z-index: 3; padding: 0; color: var(--hero-ink, #e5ddce); pointer-events: none; }
@@ -786,13 +989,21 @@ onUnmounted(() => {
 .room-switch button:hover, .room-switch button:focus-visible { color:var(--hero-ink, #e5ddce); }
 .room-switch button[aria-pressed='true'] { color:var(--hero-ink, #e5ddce); border-bottom-color:currentColor; }
 .room-switch button:focus-visible { outline:1px solid currentColor; outline-offset:4px; }
-.static-model { position: relative; width: min(100%, 900px); height: clamp(300px, 42vw, 490px); margin: -5px auto 0; }
-.static-model :deep(canvas) { display: block; max-width: 100%; }
+.static-model { position: relative; width: min(100%, 900px); height: clamp(300px, 42vw, 490px); margin: -5px auto clamp(46px, 7vw, 108px); }
+.model-poster {
+  position: absolute;
+  /* The exported camera has 42% overscan around the same fitting box as the live scene. */
+  inset: -21%;
+  background: var(--room-poster-night) center / contain no-repeat;
+  pointer-events: none;
+}
+:global(html[data-hero-tone='light']) .model-poster { background-image: var(--room-poster-day); }
+.static-model :deep(canvas) { display: block; max-width: 100%; pointer-events: none; opacity: 0; }
+.model-poster, .static-model :deep(canvas) { transition: opacity .28s ease; }
+.is-model-ready .model-poster { opacity: 0; }
+.is-model-ready :deep(canvas) { opacity: 1; }
 .paper-debug-control { display: flex; justify-content: center; gap: 8px; font-size: 11px; color: #796e60; margin-bottom: 12px; }
 .feed-replay { display: block; margin: 0 auto 18px; background: transparent; border-bottom: 1px solid #9d907c; color: #796e60; font: inherit; font-size: 11px; cursor: pointer; }
-.model-status { position: absolute; inset: 40% 0 auto; text-align: center; color: #7d7160; font-size: 12px; }
-.model-error { text-align: center; color: #7d7160; font-size: 12px; }
-.model-error img { max-height: 340px; max-width: 100%; object-fit: contain; }
 .room-colophon { display: flex; justify-content: space-between; gap: 12px; padding: 0 clamp(20px, 5vw, 64px); font-size: 10px; letter-spacing: .1em; color: var(--hero-muted, #b1a99b); }
 .room-colophon a { color: inherit; }
 .static-room-copy, .window-glow { transition: opacity .6s ease; }
@@ -800,7 +1011,7 @@ onUnmounted(() => {
 .is-leaving .scene-dim { pointer-events: auto; }
 .is-leaving a { cursor: wait; }
 @media (prefers-reduced-motion: reduce) {
-  .static-room-copy, .window-glow { transition: none; }
+  .static-room-copy, .window-glow, .model-poster, .static-model :deep(canvas) { transition: none; }
 }
 @media (max-width: 639px) {
   .static-writing-room { padding-top: 50px; min-height: 100svh; }

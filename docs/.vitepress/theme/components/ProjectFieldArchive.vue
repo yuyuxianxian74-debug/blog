@@ -23,7 +23,23 @@ const field = computed(() => projectFields.find(item => item.slug === frontmatte
         <p class="archive-name">{{ field.name }}</p>
         <p class="archive-description">{{ field.description }}</p>
       </header>
-      <section class="archive-empty" aria-labelledby="archive-empty-title">
+      <section v-if="field.projects?.length" class="archive-projects" aria-labelledby="archive-projects-title">
+        <h2 id="archive-projects-title" class="archive-kicker">SELECTED WORKS / 项目档案</h2>
+        <ul class="project-list">
+          <li v-for="project in field.projects" :key="project.slug" class="project-entry">
+            <div class="project-summary">
+              <p class="project-subtitle">{{ project.subtitle }}</p>
+              <h3>{{ project.title }}</h3>
+              <p class="project-description">{{ project.description }}</p>
+              <ul class="project-stack" aria-label="技术栈">
+                <li v-for="technology in project.technology" :key="technology">{{ technology }}</li>
+              </ul>
+            </div>
+            <a class="project-source" :href="project.repository" target="_blank" rel="noopener noreferrer" :aria-label="`在 GitHub 查看${project.title}源码（新标签页）`">GitHub 源码 <span aria-hidden="true">↗</span></a>
+          </li>
+        </ul>
+      </section>
+      <section v-else class="archive-empty" aria-labelledby="archive-empty-title">
         <div class="archive-art"><ProjectFieldArt :field="field.slug" /></div>
         <div>
           <p class="archive-kicker">NO PUBLISHED PROJECTS YET</p>
@@ -50,12 +66,22 @@ a { color:inherit; text-decoration:none; }
 a:focus-visible { outline:2px solid var(--field-ink); outline-offset:6px; }
 .archive-heading { margin:78px 0 60px; }
 .archive-kicker { margin:0 0 20px; color:var(--field-muted); font:10px/1.7 var(--blog-font-manuscript); letter-spacing:.1em; }
-h1 { max-width:18ch; margin:0; font:500 clamp(40px,6vw,80px)/1.08 Arial,'Helvetica Neue','Microsoft YaHei',sans-serif; letter-spacing:-.045em; overflow-wrap:break-word; }
+h1 { max-width:18ch; margin:0; font:500 clamp(40px,6vw,80px)/1.08 var(--project-display-font); letter-spacing:-.045em; overflow-wrap:break-word; }
 .archive-name { margin:22px 0 0; font:18px/1.8 var(--blog-font-manuscript); }
 .archive-description { margin:16px 0 0; color:var(--field-muted); font:13px/1.9 var(--blog-font-manuscript); }
+h2.archive-kicker { margin:0 0 12px; font:10px/1.7 var(--blog-font-manuscript); letter-spacing:.1em; }
+.project-list,.project-stack { list-style:none; margin:0; padding:0; }
+.project-list { border-top:1px solid var(--field-line); }
+.project-entry { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:end; gap:20px 36px; padding:29px 0 32px; border-bottom:1px solid var(--field-line); }
+.project-subtitle { margin:0 0 7px; color:var(--field-muted); font:11px/1.6 var(--blog-font-manuscript); }
+.project-entry h3 { margin:0; font:500 28px/1.4 var(--project-display-font); }
+.project-description { margin:12px 0 14px; max-width:60ch; color:var(--field-muted); font:14px/1.9 var(--blog-font-manuscript); }
+.project-stack { display:flex; flex-wrap:wrap; gap:7px 16px; color:var(--field-muted); font:11px/1.7 var(--blog-font-manuscript); }
+.project-source { width:fit-content; border-bottom:1px solid var(--field-line); font:12px/1.9 var(--blog-font-manuscript); }
+.project-source:hover { border-bottom-color:currentColor; }
 .archive-empty { display:grid; grid-template-columns:240px minmax(0,1fr); gap:60px; align-items:center; border-block:1px solid var(--field-line); padding:48px 0; }
 .archive-art { width:240px; max-width:100%; height:160px; }
-h2 { margin:0 0 14px; font:24px/1.6 var(--blog-font-manuscript); }
+.archive-empty h2 { margin:0 0 14px; font:500 24px/1.6 var(--project-display-font); }
 .archive-empty p:not(.archive-kicker) { margin:0; color:var(--field-muted); font:14px/1.9 var(--blog-font-manuscript); }
 .archive-empty a { display:inline-block; margin-top:28px; font:12px/1.8 var(--blog-font-manuscript); border-bottom:1px solid var(--field-line); }
 .archive-colophon { display:flex; justify-content:space-between; gap:16px; margin-top:24px; color:var(--field-muted); font:9px/1.6 var(--blog-font-manuscript); letter-spacing:.08em; }
@@ -65,6 +91,7 @@ h2 { margin:0 0 14px; font:24px/1.6 var(--blog-font-manuscript); }
   .archive-heading { margin:58px 0 40px; }
   h1 { font-size:42px; }
   .archive-empty { grid-template-columns:minmax(0,1fr); gap:28px; padding:32px 0; }
+  .project-entry { grid-template-columns:minmax(0,1fr); padding:24px 0; }
   .archive-art { width:210px; height:140px; }
   .archive-colophon { font-size:8px; }
 }

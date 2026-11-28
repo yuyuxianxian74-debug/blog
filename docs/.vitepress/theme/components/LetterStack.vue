@@ -3,8 +3,6 @@ import LetterSheet from './LetterSheet.vue'
 const props = defineProps({ posts: { type: Array, required: true }, activePaper: { type: String, default: null } })
 const emit = defineEmits(['open', 'update:activePaper'])
 function open(post, event) {
-  const touch = event.detail > 0 && (event.pointerType === 'touch' || matchMedia('(hover: none), (max-width: 639px)').matches)
-  if (touch && props.activePaper !== post.url) { emit('update:activePaper', post.url); return }
   emit('update:activePaper', post.url)
   emit('open', post, event)
 }
@@ -28,7 +26,7 @@ const rotations = [-.18, .26, -.08, .16, -.24]
 
 <style scoped>
 .letters-desk { padding: 16px 26px 64px; }
-.desk-label { display: flex; justify-content: space-between; gap: 16px; max-width: 560px; margin: 0 auto 38px; color: var(--vp-c-text-2); font: 9px var(--blog-font-manuscript); letter-spacing: .12em; }
+.desk-label { display: flex; justify-content: space-between; gap: 16px; max-width: 560px; margin: 0 auto 38px; color: var(--vp-c-text-2); font-size: 9px; line-height: normal; letter-spacing: .12em; }
 .letter-stack { list-style: none; margin: 0 auto; padding: 0; max-width: 560px; }
 .letter-stack li { position: relative; z-index: var(--layer); margin: 0 0 -36px; transform: translate(var(--shift), var(--drop)) rotate(var(--tilt)); }
 .letter-stack li:last-child { margin-bottom: 0; }

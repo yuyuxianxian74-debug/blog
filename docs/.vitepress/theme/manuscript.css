@@ -28,6 +28,9 @@
   --vp-nav-bg-color: rgba(36, 35, 33, .96);
 }
 .VPNavBarTitle .logo { filter: grayscale(1); }
+.project-index, .field-archive {
+  --project-display-font: Georgia, 'Times New Roman', 'Songti SC', SimSun, 'Noto Serif CJK SC', serif;
+}
 /* Native controls and the teleported search dialog share the site typography. */
 body, button, input, select, textarea { font-family: var(--vp-font-family-base); }
 .vp-doc { line-height: 1.9; }

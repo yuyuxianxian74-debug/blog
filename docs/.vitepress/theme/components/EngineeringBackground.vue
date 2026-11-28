@@ -71,7 +71,6 @@ defineProps({ variant: { type:String, default:'plain' }, field: { type:String, d
           <g class="margin-label"><text x="89" y="40">00</text><text x="89" y="112">10</text><text x="89" y="184">20</text></g>
         </svg>
       </div>
-      <span class="engineering-reference">WM / INDEX — 01</span>
       <span class="engineering-footnote">DRAWN FROM PRACTICE / ARCHIVE SERIES</span>
     </template>
   </div>
@@ -106,9 +105,7 @@ defineProps({ variant: { type:String, default:'plain' }, field: { type:String, d
 .margin-lines { stroke:currentColor; stroke-width:.8; opacity:.16; }
 .margin-dots { opacity:.22; }
 .margin-label { fill:currentColor; stroke:none; opacity:.32; font:7px var(--blog-font-manuscript); letter-spacing:.8px; }
-.engineering-reference,.engineering-footnote { position:absolute; color:#806a53; opacity:.55; font:8px/1.5 var(--blog-font-manuscript); letter-spacing:.1em; }
-.engineering-reference { top:16px; right:max(24px, calc((100% - 1120px) / 2)); }
-.engineering-footnote { bottom:12px; left:50%; transform:translateX(-50%); white-space:nowrap; }
+.engineering-footnote { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); color:#806a53; opacity:.55; font:8px/1.5 var(--blog-font-manuscript); letter-spacing:.1em; white-space:nowrap; }
 .field-watermark { position:absolute; right:8px; top:150px; width:clamp(32px, calc((100% - 1280px) / 2 + 40px), 170px); color:#705743; opacity:.15; pointer-events:none; }
 .field-watermark svg { display:block; width:100%; height:auto; stroke:currentColor; stroke-width:1; }
 .watermark-guides { opacity:.5; }
@@ -116,11 +113,9 @@ defineProps({ variant: { type:String, default:'plain' }, field: { type:String, d
 .field-registration { position:absolute; top:84px; left:16px; width:28px; height:420px; stroke:#705743; stroke-width:.8; opacity:.14; }
 @media (max-width:1023px) {
   .engineering-margin,.field-watermark,.field-registration { display:none; }
-  .engineering-reference { font-size:7px; top:14px; }
   .engineering-footnote { font-size:7px; }
 }
 @media (max-width:639px) {
-  .engineering-reference { top:8px; right:22px; font-size:6px; opacity:.45; }
   .engineering-footnote { display:none; }
 }
 </style>

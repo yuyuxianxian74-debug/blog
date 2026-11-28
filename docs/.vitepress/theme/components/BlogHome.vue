@@ -1,22 +1,45 @@
 <script setup>
-import { withBase } from 'vitepress'
-import { data as posts } from '../posts.data.js'
-import PostList from './PostList.vue'
+import { useData, withBase } from 'vitepress'
 import StaticWritingRoom from './StaticWritingRoom.vue'
+
+const { theme } = useData()
 </script>
 
 <template>
   <div class="blog-home manuscript-home">
     <StaticWritingRoom />
-    <div v-if="false" class="topic-strip"><span>手记索引 / INDEX</span><span>Java & Spring</span><span>测试开发</span><span>学习与生活</span><span class="strip-end">COLLECTED, NOT COMPLETED.</span></div>
-    <section v-if="false" class="latest-section">
-      <div class="section-heading"><div><p class="eyebrow">SELECTED ENTRIES / {{ String(posts.length).padStart(2, '0') }}</p><h2>最近落下的文字</h2></div><a :href="withBase('/posts/')">全部手记 <span>↗</span></a></div>
-      <div class="content-columns">
-        <PostList :limit="3" />
-        <aside class="side-note"><span class="note-symbol">〃</span><p class="eyebrow">A MARGIN NOTE</p><h3>有些想法，<br>值得被留下。</h3><p>写下问题，也写下尝试。<br>不必每一页都有答案，<br>有时，记录本身就是意义。</p><div class="note-bottom">{{ posts.length }} ENTRIES / STILL WRITING</div></aside>
-      </div>
-    </section>
+    <footer v-if="theme.icpNumber || theme.publicSecurityNumber" class="home-filing">
+      <a v-if="theme.icpNumber" href="https://beian.miit.gov.cn/" target="_blank" rel="noopener noreferrer">
+        {{ theme.icpNumber }}
+      </a>
+      <a v-if="theme.publicSecurityNumber" :href="theme.publicSecurityUrl" target="_blank" rel="noopener noreferrer">
+        <img :src="withBase('/police-filing.png')" width="16" height="17" alt="" />
+        {{ theme.publicSecurityNumber }}
+      </a>
+    </footer>
   </div>
 </template>
 
+<style scoped>
+.home-filing {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 20px;
+  padding: 16px 20px 20px;
+  background: var(--hero-wall, #181918);
+  color: var(--hero-muted, #b1a99b);
+  text-align: center;
+  font: 12px/1.6 var(--blog-font-manuscript);
+}
+
+.home-filing a {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+</style>
 

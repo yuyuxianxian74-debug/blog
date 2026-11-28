@@ -1,16 +1,24 @@
-import { defineConfig } from 'vitepress'
+import { createMarkdownRenderer, defineConfig } from 'vitepress'
 import { readdirSync, readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-
-// Exclude unpublished sources from page output as well as article lists/search.
-const articleRoot = fileURLToPath(new URL('../content/articles/', import.meta.url))
-const unpublished = readdirSync(articleRoot, { recursive:true }).filter(file => file.endsWith('.md')).filter(file => {
-  const frontmatter = readFileSync(new URL('../content/articles/' + file.replaceAll('\\','/'), import.meta.url), 'utf8').match(/^---\s*\r?\n([\s\S]*?)\r?\n---/m)?.[1] || ''
-  return !/^status:\s*['"]?published['"]?\s*$/m.test(frontmatter) || /^draft:\s*true\s*$/m.test(frontmatter)
-}).map(file => 'content/articles/' + file.replaceAll('\\','/'))
+import { isPublishedArticle } from './theme/articleVisibility.js'
 
 // configure-pages supplies the actual base path in CI, including custom domains.
 const base = process.env.SITE_BASE || '/'
+
+// Exclude unpublished sources from page output as well as article lists/search.
+const docsRoot = fileURLToPath(new URL('../', import.meta.url))
+const articleRoot = fileURLToPath(new URL('../content/articles/', import.meta.url))
+const markdown = await createMarkdownRenderer(docsRoot, {}, base)
+const unpublished = readdirSync(articleRoot, { recursive: true })
+  .filter(file => file.endsWith('.md'))
+  .map(file => 'content/articles/' + file.replaceAll('\\', '/'))
+  .filter(file => {
+    const path = fileURLToPath(new URL(`../${file}`, import.meta.url))
+    const env = { path, relativePath: file }
+    markdown.render(readFileSync(path, 'utf8'), env)
+    return !isPublishedArticle(env.frontmatter ?? {})
+  })
 // Inline the shared initializer so the first paint never waits for a network request.
 const roomInit = readFileSync(new URL('../public/typewriter-demo/room.js', import.meta.url), 'utf8')
 const roomStyle = `${base}typewriter-demo/room.css?v=day-night-7`
@@ -48,9 +56,13 @@ export default defineConfig({
   ],
   themeConfig: {
     siteTitle: false,
+    icpNumber: process.env.SITE_ICP_NUMBER?.trim() ?? '皖ICP备2026042636号-1',
+    publicSecurityNumber: '皖公网安备34120402001630号',
+    publicSecurityUrl: 'https://beian.mps.gov.cn/#/query/webSearch?code=34120402001630',
     nav: [
       { text: '首页', link: '/' },
-      { text: '文章', link: '/posts/', activeMatch: '/posts/' },
+      { text: '日记', link: '/mailbox', activeMatch: '/mailbox(?:/|$)' },
+      { text: '项目', link: '/projects/', activeMatch: '/projects/' },
       { text: '关于', link: '/about' }
     ],
     profile: { nickname:'咸鱼', author:'xianyu', role:'学生', email:'yuyuxianxian74@gmail.com' },

@@ -1,7 +1,7 @@
 <script setup>
-import DefaultTheme from 'vitepress/theme'
+import DefaultTheme from 'vitepress/theme-without-fonts'
 import { useData, useRouter } from 'vitepress'
-import { computed, nextTick, onMounted, onUnmounted, provide, ref } from 'vue'
+import { computed, nextTick, onUnmounted, provide, ref } from 'vue'
 import LetterArticle from './components/LetterArticle.vue'
 import FloralMargins from './components/FloralMargins.vue'
 import BeijingClock from './components/BeijingClock.vue'
@@ -10,10 +10,9 @@ const { page } = useData()
 const isLetter = computed(() => /^mailbox\/[^/]+\/[^/]+\.md$/.test(page.value.relativePath))
 const showNavClock = computed(() => {
   const path = page.value.relativePath
-  return ['about.md', 'mailbox.md', 'posts/index.md'].includes(path)
+  return ['about.md', 'mailbox.md'].includes(path)
     || path.startsWith('mailbox/') || path.startsWith('projects/')
 })
-const showReveal = ref(false)
 const router = useRouter()
 const pageTransition = ref('')
 let navigationActive = false
@@ -25,12 +24,14 @@ function delay(ms) {
     delays.set(timer, resolve)
   })
 }
-async function paperNavigate(url) {
+async function paperNavigate(url, { fromBlack = false } = {}) {
   if (navigationActive) return
   navigationActive = true
   const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
   try {
-    if (!reduced) {
+    if (!reduced && fromBlack) {
+      pageTransition.value = 'hold'
+    } else if (!reduced) {
       pageTransition.value = 'cover'
       await delay(350)
       if (!mounted) return
@@ -42,8 +43,10 @@ async function paperNavigate(url) {
     await router.go(url)
     await nextTick()
     if (!mounted) return
-    pageTransition.value = reduced ? '' : 'reveal'
-    await delay(reduced ? 0 : 500)
+    if (!reduced) {
+      pageTransition.value = fromBlack ? 'reveal-quick' : 'reveal'
+      await delay(fromBlack ? 280 : 500)
+    }
   } catch (error) {
     console.error('页面转场失败，使用普通导航', error)
     if (mounted) location.assign(url)
@@ -53,19 +56,8 @@ async function paperNavigate(url) {
   }
 }
 provide('paperNavigate', paperNavigate)
-let revealTimer
-onMounted(() => {
-  try {
-    if (sessionStorage.getItem('paper-reveal') === '1') {
-      sessionStorage.removeItem('paper-reveal')
-      showReveal.value = true
-      revealTimer = window.setTimeout(() => { showReveal.value = false }, 1000)
-    }
-  } catch {}
-})
 onUnmounted(() => {
   mounted = false
-  window.clearTimeout(revealTimer)
   for (const [timer, resolve] of delays) { window.clearTimeout(timer); resolve() }
   delays.clear()
 })
@@ -74,7 +66,7 @@ onUnmounted(() => {
 <template>
   <LetterArticle v-if="isLetter" />
   <DefaultTheme.Layout v-else>
-    <template #layout-top><FloralMargins v-if="page.relativePath !== 'index.md'" /><div v-if="showReveal && page.relativePath !== 'index.md'" class="paper-reveal" aria-hidden="true" /></template>
+    <template #layout-top><FloralMargins v-if="page.relativePath !== 'index.md'" /></template>
     <template #nav-bar-content-before>
       <BeijingClock v-if="showNavClock" class="nav-clock" />
     </template>
@@ -93,11 +85,10 @@ onUnmounted(() => {
 .chapter-veil.hold { opacity: 1; }
 .chapter-veil.cover { animation: chapter-cover .35s ease both; }
 .chapter-veil.reveal { animation: reveal-page .5s ease both; }
+.chapter-veil.reveal-quick { animation: reveal-page .28s ease-out both; }
 @keyframes chapter-cover { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .chapter-veil { animation-duration: .01ms; } }
-.paper-reveal { position: fixed; inset: 0; background: #0b0b0d; z-index: 100; pointer-events: none; animation: reveal-page 1s ease forwards; }
 @keyframes reveal-page { from { opacity: 1; } to { opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .paper-reveal { animation-duration: .01ms; } }
 </style>
 
 

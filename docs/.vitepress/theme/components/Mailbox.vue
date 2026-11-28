@@ -60,14 +60,18 @@ onUnmounted(() => {
         <div class="desk-postmark">WRITING DESK<br><span>✦</span><br>PRIVATE POST</div>
       </div>
     </div>
-    <div class="mail-top"><ReturnToDesk /><a :href="withBase('/posts/')">全部目录 ↗</a></div>
-    <header><p>LETTERS FROM THE WRITING DESK</p><h1>Whisper Mailbox</h1><div>一些写下来的思绪，折好，留给你。</div></header>
+    <div class="mail-top"><ReturnToDesk /></div>
+    <header><p>LETTERS FROM THE WRITING DESK</p><h1>Whisper Mailbox</h1><div class="mail-subtitle">一些写下来的思绪，折好，留给你。</div></header>
     <LetterStack v-model:active-paper="activePaper" :posts="visiblePosts" @open="open" />
   </main>
 </template>
 
 <style scoped>
-.mail-room { font-family:var(--blog-font-manuscript); }
+.mail-room {
+  --mailbox-chinese-font: 'Songti SC', SimSun, 'Noto Serif CJK SC', serif;
+  font-family:var(--blog-font-manuscript);
+}
+.mail-subtitle { font-family: var(--mailbox-chinese-font); }
 .mail-room :is(button, input, select, textarea) { font-family: inherit; }
 .mail-filters{display:flex;justify-content:center;flex-wrap:wrap;gap:18px;margin-bottom:26px;font:12px var(--blog-font-manuscript)}.mail-filters button{padding:6px 0;border-bottom:1px solid transparent;cursor:pointer}.mail-filters button[aria-pressed=true]{border-color:currentColor}
 .mail-room{max-width:960px;margin:auto;padding:40px 24px 100px;color:var(--vp-c-text-1)}
@@ -81,5 +85,5 @@ onUnmounted(() => {
 .desk-postmark { position:absolute; right:10%; top:365px; width:86px; height:86px; border:1px solid #b8a184; border-radius:50%; display:grid; place-content:center; text-align:center; color:#c8b495; font:8px/1.4 var(--blog-font-manuscript); transform:rotate(-15deg); }
 .desk-postmark span { font-size:15px; }
 @media (max-width:900px) { .desk-side { display:none; } .desk-atmosphere { height:460px; } }
-.mail-top{display:flex;align-items:baseline;justify-content:space-between;font-size:12px}.mail-top>a{color:inherit}header{text-align:center;margin:24px 0 55px}header p,.number,.letter-meta{font:10px/1.5 var(--blog-font-manuscript);letter-spacing:.15em;color:#887e70}header h1{font:400 clamp(44px,7vw,76px)/1 var(--blog-font-manuscript);margin:20px 0}header div{font-size:13px;color:var(--vp-c-text-2)}
+.mail-top{display:flex;align-items:baseline;justify-content:space-between;font-size:12px}.mail-top>a{color:inherit}header{text-align:center;margin:24px 0 55px}header p,.number,.letter-meta{font:10px/1.5 var(--blog-font-manuscript);letter-spacing:.15em;color:#887e70}header h1{font-size:clamp(44px,7vw,76px);font-weight:400;line-height:1;margin:20px 0}header div{font-size:13px;color:var(--vp-c-text-2)}
 </style>

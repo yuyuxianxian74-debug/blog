@@ -18,7 +18,10 @@ const readingTexture = `url("${paperGrain}")`
           <span class="correspondence-category">{{ post.category }}</span>
           <span v-if="post.tags?.length" class="correspondence-category">{{ post.tags.map(tag => '#' + tag).join(' · ') }}</span>
         </div>
-        <div class="vp-doc letter-body" v-html="post.html" />
+        <div class="vp-doc letter-body">
+          <h1 v-if="!post.hasBodyTitle">{{ post.title }}</h1>
+          <slot />
+        </div>
         <footer class="correspondence-foot">
           <slot name="adjacent" />
           <div class="letter-end" aria-hidden="true">
@@ -33,8 +36,9 @@ const readingTexture = `url("${paperGrain}")`
 </template>
 
 <style scoped>
-.letter { position:relative; box-sizing:border-box; min-width:0; height:calc(100dvh - 48px); max-height:calc(100dvh - 48px); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; padding:52px clamp(28px,6vw,76px) 44px; color:#40372e; font-family:var(--blog-font-manuscript); --vp-c-bg:#f6f0e4; --vp-c-bg-soft:#ede4d5; --vp-c-text-1:#40372e; --vp-c-text-2:#786956; --vp-c-divider:#cfc1ad; --vp-code-bg:#eae1d1; --vp-code-color:#544131; --vp-code-block-bg:#eee5d7; --vp-code-block-color:#40372e; --vp-c-brand-1:#76583b; }
+.letter { position:relative; box-sizing:border-box; min-width:0; height:calc(100dvh - var(--letter-viewport-inset, 48px)); overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; scrollbar-gutter:stable; padding:52px clamp(28px,6vw,76px) 44px; color:#40372e; font-family:var(--blog-font-manuscript); --vp-c-bg:#f6f0e4; --vp-c-bg-soft:#ede4d5; --vp-c-text-1:#40372e; --vp-c-text-2:#786956; --vp-c-divider:#cfc1ad; --vp-code-bg:#eae1d1; --vp-code-color:#544131; --vp-code-block-bg:#eee5d7; --vp-code-block-color:#40372e; --vp-c-brand-1:#76583b; }
 .letter-body :deep(h1) { color:#40372e; }
+.reading-sheet { --letter-prose-font:Georgia,'Times New Roman','Songti SC','SimSun',serif; }
 .correspondence-head, .correspondence-foot { max-width:880px; margin-inline:auto; }
 .reading-sheet { position:relative; isolation:isolate; width:min(100%,1200px); min-width:0; filter:drop-shadow(1px 4px 4px #1e160e30); }
 /* Only the decorative sheet is masked; text and the scrollport stay untouched. */
@@ -48,7 +52,7 @@ const readingTexture = `url("${paperGrain}")`
 }
 .letter { width:100%; border:0; box-shadow:none; background:transparent; animation:none; scrollbar-width:thin; scrollbar-color:#b8aa93 transparent; }
 @media(prefers-reduced-motion:reduce) { .reading-sheet { animation:none; } }
-.correspondence-head { position:relative; display:grid; grid-template-columns:1fr auto; gap:12px 20px; margin-bottom:48px; padding-bottom:17px; border-bottom:1px solid #b49a6b66; color:#84715b; font:10px/1.6 var(--vp-font-family-mono); letter-spacing:.12em; }
+.correspondence-head { position:relative; display:grid; grid-template-columns:1fr auto; gap:12px 20px; margin-bottom:48px; padding-bottom:17px; border-bottom:1px solid #b49a6b66; color:#84715b; font:10px/1.6 var(--letter-prose-font); letter-spacing:.12em; }
 .correspondence-head::after { content:''; position:absolute; bottom:-2px; left:50%; width:4px; height:3px; background:#ae956c; transform:translateX(-50%); }
 .correspondence-category { grid-column:1 / -1; letter-spacing:.08em; }
 .correspondence-foot { margin-top:48px; color:#786956; }
@@ -58,8 +62,8 @@ const readingTexture = `url("${paperGrain}")`
 .correspondence-foot p { margin:0; font:15px/1.9 var(--blog-font-manuscript); }
 .correspondence-foot .letter-signature { margin-top:3px; font-size:20px; }
 .letter-colophon { display:flex; align-items:baseline; justify-content:flex-end; gap:18px; margin-top:36px; padding-top:14px; border-top:1px solid #a9998033; font:10px/1.7 var(--vp-font-family-mono); letter-spacing:.05em; }
-.reading-sheet .letter.vintage-letter .letter-body { background:transparent; width:100%; max-width:880px; margin-inline:auto; font-family:Georgia,'Times New Roman','Songti SC','SimSun',serif; font-size:17px; line-height:1.95; overflow-wrap:anywhere; }
-.letter-body :deep(h1) { margin:0 0 34px; font-family:Georgia,'Times New Roman','Songti SC','SimSun',serif; font-size:clamp(28px,3.2vw,38px); line-height:1.5; letter-spacing:.015em; font-weight:400; text-wrap:pretty; }
+.reading-sheet .letter.vintage-letter .letter-body { background:transparent; width:100%; max-width:880px; margin-inline:auto; font-family:var(--letter-prose-font); font-size:17px; line-height:1.95; overflow-wrap:anywhere; }
+.letter-body :deep(h1) { margin:0 0 34px; font-family:var(--letter-prose-font); font-size:clamp(28px,3.2vw,38px); line-height:1.5; letter-spacing:.015em; font-weight:400; text-wrap:pretty; }
 .letter-body :deep(.post-meta) { display:none; }
 .letter-body :deep(.custom-block) { margin:24px 0; padding:14px 18px; border:0; border-left:1px solid #bba98c; border-radius:0; background:#e9dfce38; color:#766653; font-size:14px; }
 .letter-body :deep(.custom-block p) { margin:0; line-height:1.85; }
@@ -77,7 +81,7 @@ const readingTexture = `url("${paperGrain}")`
 .letter-body :deep(pre code), .letter-body :deep(pre code span) { color:var(--shiki-light,#4b4033) !important; }
 .letter>a { padding-top:18px; border-top:1px solid #a999804d; font-size:12px; }
 @media (max-width:639px) {
-  .letter { height:calc(100dvh - 52px); max-height:calc(100dvh - 52px); padding:26px 20px 32px; }
+  .letter { padding:26px 20px 32px; }
   .reading-sheet .letter.vintage-letter .letter-body { font-size:16px; }
   .letter-body :deep(h1) { font-size:28px; }
   .letter-body :deep(h2) { font-size:22px; }
