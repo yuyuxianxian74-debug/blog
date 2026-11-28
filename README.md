@@ -23,20 +23,26 @@ npm run preview   # 预览构建产物，默认 4173 端口
 | 需求 | 文件 |
 | --- | --- |
 | 站名、描述、导航、GitHub 地址 | `docs/.vitepress/config.js` |
-| 首页文章区 | `docs/.vitepress/theme/components/BlogHome.vue` |
+| 首页入口 | `docs/.vitepress/theme/components/BlogHome.vue` |
 | 首页静态三维场景 | `docs/.vitepress/theme/components/StaticWritingRoom.vue` |
 | 最终打字机模型 | `docs/public/models/typewriter-cream.glb` |
 | 内页翻飞纸页动画 | `docs/.vitepress/theme/components/FlyingPapers.vue` |
 | 手稿主题配色与字体 | `docs/.vitepress/theme/manuscript.css` |
 | 配色、字体、响应式样式 | `docs/.vitepress/theme/style.css` |
 | 关于自己 | `docs/about.md` |
-| 新增文章 | `docs/posts/英文短名.md` |
+| 新增 Diary 文章 | `docs/content/articles/<分类>/<slug>.md` |
+| Projects 分类与收录项目 | `docs/.vitepress/theme/projectFields.js` |
 
-文章会自动出现在首页与文章列表，按日期倒序排列；分类从文章元数据自动生成。支持本地全文搜索、分类筛选、代码高亮、文章目录与浅色/深色切换。
+## 发布一篇 Diary 手记
 
-当前包含 3 篇明确标注的示例文章。发布前请替换示例内容、站名、简介和个人链接。
+在电脑上可运行 `npm run diary`，打开 `http://127.0.0.1:5186/` 使用本地写作台。支持草稿、插图、Markdown 预览和生成部署包。配置 GitHub 发布后可从这里直接发文。详见[电脑写作台](project-docs/DIARY_STUDIO.md)。
 
-首页采用最终奶油色打字机 GLB，静态展示 MY DIARY、自然光和接触阴影。MY DIARY 进入文章索引。首页模型加载失败时显示静态预览图。
+1. 复制[手记模板](project-docs/templates/diary-article.md)到 `docs/content/articles/<分类>/`，按需创建分类文件夹。技术手记用 `technical-notes`，开发日志用 `development-journal`，思考与复盘用 `reflections`，生活碎片用 `life-moments`。
+2. 将文件命名为 `<slug>.md`，例如 `first-api-test.md`。文件头的 `slug` 填文件名去掉扩展名，使用小写英文字母、数字和短横线。`category` 填所在分类文件夹名，`title` 填文章标题，`date` 按 `'YYYY-MM-DD'` 填实际发布日期。填写摘要和标签后，在文件头下方写正文。阅读时间默认自动估算，也可添加 `readingTime: 5 分钟`。如需记录关联项目，可填 `projects: [sky-take-out]`，这里使用项目的 slug。
+3. 写作期间保留 `status: draft`。准备公开时改为 `status: published` 并保存。草稿从发布构建中排除，已发布文章自动进入分类列表，并按日期倒序排列。
+4. 执行 `npm run build` 和 `npm run preview`。从 Mailbox 打开对应分类，核对信纸上的数量、列表摘要和正文。文章地址为 `/mailbox/<分类>/<slug>`。确认后按下方「更新博客」部署。
+
+首页打字机提供 Diary 和 Projects 两个入口。Projects 索引按每个分类的 `projects` 数组显示收录数量，添加作品后会随下次构建更新。
 
 动画实验入口为 `/typewriter-demo/index.html`，说明见 [演示说明](project-docs/TYPEWRITER_DEMO.md)。建模脚本、Blender 源文件、纹理和验证记录集中保存在 `typewriter_cream_v5_package/`，网页共用 `docs/public/models/typewriter-cream.glb`。
 

@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>写日记 · Whisper Mailbox</title>
+  <style>
+    :root { color-scheme:light; font:16px/1.5 system-ui,sans-serif; background:#ece1cf; color:#3f2e20 }
+    * { box-sizing:border-box }
+    body { margin:0 }
+    main { max-width:1280px; margin:auto; padding:36px clamp(18px,5vw,70px) }
+    header { display:flex; align-items:end; justify-content:space-between; gap:12px; flex-wrap:wrap; border-bottom:1px solid #a48d71; padding-bottom:18px; margin-bottom:24px }
+    h1 { margin:0; font:600 42px Georgia,"Songti SC",SimSun,serif }
+    p { margin:0 }
+    button, input, select, textarea { font:inherit; color:inherit }
+    button, .download { background:#f7f0e4; border:1px solid #9c8263; padding:7px 13px; border-radius:3px; cursor:pointer }
+    button:disabled { cursor:wait; opacity:.55 }
+    button.primary { background:#493522; color:#fff1dd; border-color:#493522 }
+    :focus-visible { outline:2px solid #755332; outline-offset:3px }
+    .meta, .panes { display:grid; gap:12px }
+    .meta { grid-template-columns:minmax(220px,2fr) repeat(3,minmax(130px,1fr)); margin-bottom:15px }
+    .meta label { display:grid; gap:4px; align-content:start; font-size:13px }
+    .meta input, .meta select { min-width:0; width:100%; background:#fffaf0; border:1px solid #a48d71; border-radius:2px; padding:9px }
+    #title { font-size:17px }
+    .wide { grid-column:span 2 }
+    .panes { grid-template-columns:1fr 1fr; align-items:stretch }
+    .editor, .preview { min-width:0; border:1px solid #a48d71; background:#fbf5e9 }
+    .preview { display:flex; flex-direction:column }
+    .panel-head { display:flex; align-items:center; flex-wrap:wrap; gap:6px; min-height:52px; padding:9px 12px; border-bottom:1px solid #c6b49b; font-size:14px }
+    .panel-head strong { margin-right:auto }
+    #body, iframe { width:100%; min-height:420px; border:0; display:block }
+    #body { background:#fffaf0; padding:16px; line-height:1.75; resize:vertical }
+    iframe { flex:1; min-height:420px }
+    .publish { display:flex; gap:10px; justify-content:flex-end; flex-wrap:wrap; margin-top:16px }
+    .feedback { min-height:3em; padding-top:14px; white-space:pre-wrap; overflow-wrap:anywhere }
+    .feedback.error { color:#8c2d1a }
+    .download { display:inline-block; margin-top:8px; text-decoration:none; color:inherit }
+    [hidden] { display:none !important }
+    @media(max-width:800px) { .meta { grid-template-columns:1fr 1fr }.panes { grid-template-columns:1fr }.wide { grid-column:span 2 } }
+  </style>
+</head>
+<body>
+<main>
+  <header><div><p>WHISPER MAILBOX</p><h1>写日记</h1></div><button type="button" id="new">新建草稿</button></header>
+  <form>
+    <div class="meta">
+      <label>标题<input name="title" id="title" required maxlength="120" placeholder="今天想记下什么？"></label>
+      <label>分类<select name="category" required id="category"></select></label>
+      <label>发布日期<input name="date" type="date" required></label>
+      <label>网址名（留空自动生成）<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" maxlength="80" placeholder="例如 first-diary"></label>
+      <label class="wide">摘要（可选）<input name="excerpt" maxlength="240"></label>
+      <label class="wide">标签（可选，用逗号分隔）<input name="tags" maxlength="240"></label>
+    </div>
+    <div class="panes">
+      <section class="editor" aria-labelledby="editor-label">
+        <div class="panel-head"><strong id="editor-label">正文</strong>
+          <button type="button" data-mark="**文字**">加粗</button>
+          <button type="button" data-mark="&#10;## 小标题&#10;">小标题</button>
+          <button type="button" id="image-button">插图</button>
+          <input type="file" id="image-file" hidden accept="image/png,image/jpeg,image/gif,image/webp" multiple>
+        </div>
+        <textarea id="body" name="body" required maxlength="250000" aria-label="日记正文" placeholder="写正文，也可以把图片拖到这里。支持 Markdown。"></textarea>
+      </section>
+      <section class="preview" aria-labelledby="preview-label">
+        <div class="panel-head"><strong id="preview-label">文章预览</strong><button type="button" id="refresh">刷新预览</button></div>
+        <iframe title="日记预览" id="preview" sandbox></iframe>
+      </section>
+    </div>
+    <div class="publish">
+      <button type="submit" value="package">生成部署包</button>
+      <button type="submit" class="primary" value="deploy" hidden>发布到线上</button>
+    </div>
+  </form>
+  <p class="feedback" role="status" aria-live="polite"></p>
+  <a class="download" id="download" hidden>下载部署包</a>
+  <a class="download" id="live" hidden target="_blank" rel="noopener noreferrer">打开线上文章 ↗</a>
+</main>
+<script type="module">
+  const form = document.querySelector('form')
+  const body = document.querySelector('#body')
+  const draftKey = 'whisper-mailbox-draft-v1'
+  const feedback = document.querySelector('.feedback')
+  const download = document.querySelector('#download')
+  const live = document.querySelector('#live')
+  const publishButton = document.querySelector('[value="deploy"]')
+  const previewFrame = document.querySelector('#preview')
+  let previewVersion = 0
+  let previewTimer
+  let busy = false
+  let uploading = false
+
+  const formValues = () => Object.fromEntries(new FormData(form))
+  const today = () => new Intl.DateTimeFormat('en-CA', { timeZone:'Asia/Shanghai', year:'numeric', month:'2-digit', day:'2-digit' }).format()
+  const escapeHtml = value => value.replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]))
+  function show(message, error = false) {
+    feedback.textContent = message
+    feedback.classList.toggle('error', error)
+  }
+  async function api(url, options) {
+    const response = await fetch(url, options)
+    const result = await response.json()
+    if (!response.ok) throw new Error(result.error)
+    return result
+  }
+  const jsonRequest = payload => ({ method:'POST', headers:{ 'Content-Type':'application/json' }, body:JSON.stringify(payload) })
+  function save() {
+    try { localStorage.setItem(draftKey, JSON.stringify(formValues())) }
+    catch { show('浏览器无法保存草稿。请在关闭页面前复制正文。', true) }
+  }
+  async function preview() {
+    const version = ++previewVersion
+    const values = formValues()
+    try {
+      const result = await api('/api/preview', jsonRequest({ body:values.body }))
+      if (version !== previewVersion) return
+      previewFrame.srcdoc = '<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src &#39;none&#39;; style-src &#39;unsafe-inline&#39;; img-src ' + location.origin + ' data:"><base href="' + location.origin + '/"><style>body{margin:0;padding:22px;background:#f7efdf;color:#433323;font:16px/1.75 Georgia,serif;overflow-wrap:anywhere}h1{margin:0;font-size:30px}small{color:#795f45}img{max-width:100%;height:auto}pre{overflow:auto;background:#eee1cb;padding:10px}a{color:#62452b}</style><h1>' + escapeHtml(values.title || '未命名日记') + '</h1><small>' + escapeHtml(values.date) + '</small>' + result.html
+    } catch (error) {
+      if (version === previewVersion) show('预览失败：' + error.message, true)
+    }
+  }
+  function changed() {
+    save()
+    clearTimeout(previewTimer)
+    previewTimer = setTimeout(preview, 250)
+  }
+  function insert(text) {
+    body.setRangeText(text, body.selectionStart, body.selectionEnd, 'end')
+    body.focus()
+    changed()
+  }
+  async function addImages(files) {
+    if (uploading || busy) return
+    uploading = true
+    try {
+      for (const file of files) {
+        const { url } = await api('/api/images', { method:'POST', headers:{ 'Content-Type':'application/octet-stream' }, body:file })
+        const alt = file.name.replace(/\.[^.]+$/, '').replace(/[[\]\\]/g, '').replace(/[\r\n]/g, ' ')
+        insert('\n![' + alt + '](' + url + ')\n')
+      }
+      show('图片已插入正文。')
+    } catch (error) {
+      show(error.message, true)
+    } finally {
+      uploading = false
+    }
+  }
+
+  async function setup() {
+    const config = await api('/api/config')
+    for (const item of config.categories) document.querySelector('#category').add(new Option(item.name, item.slug))
+    form.elements.date.value = today()
+    try {
+      for (const [key, value] of Object.entries(JSON.parse(localStorage.getItem(draftKey) || '{}'))) {
+        if (form.elements.namedItem(key)) form.elements.namedItem(key).value = value
+      }
+    } catch { show('上次草稿读取失败。', true) }
+    publishButton.hidden = !config.deployReady
+    if (!config.deployReady) show('当前可以生成部署包。GitHub 发布配置完成后，页面会显示「发布到线上」。')
+    await preview()
+  }
+
+  form.addEventListener('input', changed)
+  document.querySelector('#refresh').addEventListener('click', preview)
+  document.querySelector('#new').addEventListener('click', () => {
+    if (busy || uploading || !confirm('开始一篇新日记？当前编辑区里的草稿将被清空。')) return
+    form.reset()
+    form.elements.date.value = today()
+    download.hidden = live.hidden = true
+    changed()
+  })
+  for (const button of document.querySelectorAll('[data-mark]')) button.addEventListener('click', () => insert(button.dataset.mark))
+  const imageFile = document.querySelector('#image-file')
+  document.querySelector('#image-button').addEventListener('click', () => imageFile.click())
+  imageFile.addEventListener('change', async () => { await addImages(imageFile.files); imageFile.value = '' })
+  body.addEventListener('dragover', event => { if (event.dataTransfer.types.includes('Files')) event.preventDefault() })
+  body.addEventListener('drop', event => {
+    if (event.dataTransfer.files.length) {
+      event.preventDefault()
+      addImages(event.dataTransfer.files)
+    }
+  })
+  body.addEventListener('paste', event => {
+    const images = [...event.clipboardData.files].filter(file => file.type.startsWith('image/'))
+    if (images.length) {
+      event.preventDefault()
+      addImages(images)
+    }
+  })
+  form.addEventListener('submit', async event => {
+    event.preventDefault()
+    if (busy || uploading) return
+    const mode = event.submitter?.value || 'package'
+    if (mode === 'deploy' && !confirm('确认发布这篇日记到 xianyuyuyu.online？')) return
+    const values = formValues()
+    if (!values.slug) {
+      const label = values.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 55).replace(/-$/, '')
+      values.slug = label || ('diary-' + values.date + '-' + crypto.randomUUID().slice(0, 6))
+      form.elements.slug.value = values.slug
+    }
+    save()
+    busy = true
+    download.hidden = live.hidden = true
+    for (const button of form.querySelectorAll('button[type="submit"]')) button.disabled = true
+    show(mode === 'deploy' ? '正在提交文章，等待 GitHub 构建并发布…' : '正在构建部署包…')
+    try {
+      const result = await api('/api/publish', jsonRequest({ ...values, mode }))
+      show(result.warning || (result.deployed ? '发布成功。' : '部署包已生成，文章源文件已保存到本地。'))
+      if (result.download) {
+        download.href = result.download
+        download.hidden = false
+      }
+      if (result.deployed) {
+        live.href = result.url
+        live.hidden = false
+      }
+    } catch (error) {
+      show(error.message, true)
+    } finally {
+      busy = false
+      for (const button of form.querySelectorAll('button[type="submit"]')) button.disabled = false
+    }
+  })
+  setup().catch(error => show(error.message, true))
+</script>
+</body>
+</html>

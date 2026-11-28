@@ -1,0 +1,132 @@
+name: Publish Diary to ECS
+run-name: Diary release ${{ inputs.request_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      content_sha:
+        description: Commit on diary-content
+        required: true
+        type: string
+      article_route:
+        description: Published Diary route
+        required: true
+        type: string
+      request_id:
+        description: Request identifier from the writing studio
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: diary-ecs-production
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - name: Check release inputs
+        env:
+          SITE_SHA: ${{ vars.BLOG_SOURCE_SHA }}
+          CONTENT_SHA: ${{ inputs.content_sha }}
+          ARTICLE_ROUTE: ${{ inputs.article_route }}
+        run: |
+          [[ "$SITE_SHA" =~ ^[a-f0-9]{40}$ ]] || { echo 'Set BLOG_SOURCE_SHA to the approved website commit.'; exit 1; }
+          [[ "$CONTENT_SHA" =~ ^[a-f0-9]{40}$ ]]
+          [[ "$ARTICLE_ROUTE" =~ ^/mailbox/(technical-notes|development-journal|reflections|life-moments)/[a-z0-9]+(-[a-z0-9]+)*$ ]]
+      - name: Check out approved website version
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ vars.BLOG_SOURCE_SHA }}
+          path: site
+          persist-credentials: false
+      - name: Check out Diary branch
+        uses: actions/checkout@v4
+        with:
+          ref: diary-content
+          path: diary
+          persist-credentials: false
+      - name: Copy article and image content
+        env:
+          CONTENT_SHA: ${{ inputs.content_sha }}
+          ARTICLE_ROUTE: ${{ inputs.article_route }}
+        shell: bash
+        run: |
+          test "$(git -C diary rev-parse HEAD)" = "$CONTENT_SHA"
+          while IFS= read -r -d '' file; do
+            case "$file" in
+              diary-content/content/articles/*)
+                [[ "$file" =~ ^diary-content/content/articles/(technical-notes|development-journal|reflections|life-moments)/[a-z0-9]+(-[a-z0-9]+)*\.md$ ]]
+                ;;
+              diary-content/public/images/diary/*)
+                [[ "$file" =~ ^diary-content/public/images/diary/[0-9a-f]{64}\.(jpg|png|gif|webp)$ ]]
+                ;;
+              *) echo "Unexpected file in the managed content directory"; exit 1 ;;
+            esac
+            [[ -f "diary/$file" && ! -L "diary/$file" ]]
+            install -D -m 644 -- "diary/$file" "site/docs/$(cut -d/ -f2- <<< "$file")"
+          done < <(git -C diary ls-files -z -- diary-content/)
+          test -s "diary/diary-content/content/articles/$(cut -d/ -f3- <<< "$ARTICLE_ROUTE").md"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: site/package-lock.json
+      - name: Build website
+        working-directory: site
+        env:
+          SITE_BASE: /
+        run: |
+          npm ci
+          npm run build
+      - name: Prepare release archive
+        env:
+          ARTICLE_ROUTE: ${{ inputs.article_route }}
+        run: |
+          test -s "site/docs/.vitepress/dist$ARTICLE_ROUTE.html"
+          tar -czf website.tar.gz -C site/docs/.vitepress/dist .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: diary-website
+          path: website.tar.gz
+          if-no-files-found: error
+          retention-days: 3
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    environment:
+      name: ecs-diary-production
+      url: https://xianyuyuyu.online
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: diary-website
+      - name: Deploy verified archive
+        shell: bash
+        env:
+          SSH_HOST: ${{ vars.ECS_SSH_HOST }}
+          SSH_USER: ${{ vars.ECS_SSH_USER }}
+          SSH_PORT: ${{ vars.ECS_SSH_PORT }}
+          SSH_KEY: ${{ secrets.ECS_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.ECS_SSH_KNOWN_HOSTS }}
+        run: |
+          [[ "$SSH_HOST" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]+$ ]]
+          [[ "$SSH_USER" =~ ^[a-z_][a-z0-9_-]*$ && "$SSH_USER" != root ]]
+          [[ "$SSH_PORT" =~ ^[0-9]{1,5}$ ]]
+          [[ -n "$SSH_KEY" && -n "$SSH_KNOWN_HOSTS" ]]
+          umask 077
+          key_dir=$(mktemp -d)
+          trap 'rm -rf -- "$key_dir"' EXIT
+          printf '%s\n' "$SSH_KEY" > "$key_dir/deploy_key"
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$key_dir/known_hosts"
+          ssh -F /dev/null -T -i "$key_dir/deploy_key" \
+            -o BatchMode=yes -o IdentitiesOnly=yes -o ConnectTimeout=15 \
+            -o StrictHostKeyChecking=yes -o UserKnownHostsFile="$key_dir/known_hosts" \
+            -p "$SSH_PORT" -l "$SSH_USER" "$SSH_HOST" whisper-mailbox-publish < website.tar.gz

@@ -8,6 +8,10 @@
   },
   "scripts": {
     "dev": "vitepress dev docs --host 127.0.0.1 --port 5184 --strictPort",
+    "diary": "node scripts/diary-studio/server.mjs",
+    "diary:login": "node scripts/diary-studio/server.mjs --github-login",
+    "diary:github": "node scripts/diary-studio/server.mjs --github",
+    "diary:baseline": "node scripts/diary-studio/server.mjs --baseline",
     "build": "vitepress build docs",
     "preview": "vitepress preview docs --host 127.0.0.1"
   },
