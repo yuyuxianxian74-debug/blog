@@ -1,19 +1,11 @@
 name: Publish Diary to ECS
-run-name: Diary release ${{ inputs.request_id }}
+run-name: Pages CMS · Diary
 
 on:
   workflow_dispatch:
     inputs:
-      content_sha:
-        description: Commit on diary-content
-        required: true
-        type: string
-      article_route:
-        description: Published Diary route
-        required: true
-        type: string
-      request_id:
-        description: Request identifier from the writing studio
+      payload:
+        description: Pages CMS entry action
         required: true
         type: string
 
@@ -29,16 +21,27 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     timeout-minutes: 12
+    outputs:
+      mode: ${{ steps.request.outputs.mode }}
     steps:
-      - name: Check release inputs
+      - name: Check Pages CMS request
+        id: request
         env:
           SITE_SHA: ${{ vars.BLOG_SOURCE_SHA }}
-          CONTENT_SHA: ${{ inputs.content_sha }}
-          ARTICLE_ROUTE: ${{ inputs.article_route }}
+          CMS_PAYLOAD: ${{ inputs.payload }}
         run: |
+          set -euo pipefail
           [[ "$SITE_SHA" =~ ^[a-f0-9]{40}$ ]] || { echo 'Set BLOG_SOURCE_SHA to the approved website commit.'; exit 1; }
-          [[ "$CONTENT_SHA" =~ ^[a-f0-9]{40}$ ]]
-          [[ "$ARTICLE_ROUTE" =~ ^/mailbox/(technical-notes|development-journal|reflections|life-moments)/[a-z0-9]+(-[a-z0-9]+)*$ ]]
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .source == "pages-cms" and
+            (.repository.owner + "/" + .repository.repo) == $repo and
+            .repository.ref == "diary-content" and .context.type == "entry"
+          ' <<< "$CMS_PAYLOAD" > /dev/null
+          mode=$(jq -er '.action.name' <<< "$CMS_PAYLOAD")
+          [[ "$mode" == validate-diary || "$mode" == publish-diary ]]
+          entry=$(jq -er '.context.path' <<< "$CMS_PAYLOAD")
+          [[ "$entry" =~ ^diary-content/content/articles/(technical-notes|development-journal|reflections|life-moments)/[a-z0-9]+(-[a-z0-9]+)*\.md$ ]]
+          printf 'mode=%s\nentry=%s\n' "$mode" "$entry" >> "$GITHUB_OUTPUT"
       - name: Check out approved website version
         uses: actions/checkout@v4
         with:
@@ -51,46 +54,106 @@ jobs:
           ref: diary-content
           path: diary
           persist-credentials: false
-      - name: Copy article and image content
-        env:
-          CONTENT_SHA: ${{ inputs.content_sha }}
-          ARTICLE_ROUTE: ${{ inputs.article_route }}
-        shell: bash
-        run: |
-          test "$(git -C diary rev-parse HEAD)" = "$CONTENT_SHA"
-          while IFS= read -r -d '' file; do
-            case "$file" in
-              diary-content/content/articles/*)
-                [[ "$file" =~ ^diary-content/content/articles/(technical-notes|development-journal|reflections|life-moments)/[a-z0-9]+(-[a-z0-9]+)*\.md$ ]]
-                ;;
-              diary-content/public/images/diary/*)
-                [[ "$file" =~ ^diary-content/public/images/diary/[0-9a-f]{64}\.(jpg|png|gif|webp)$ ]]
-                ;;
-              *) echo "Unexpected file in the managed content directory"; exit 1 ;;
-            esac
-            [[ -f "diary/$file" && ! -L "diary/$file" ]]
-            install -D -m 644 -- "diary/$file" "site/docs/$(cut -d/ -f2- <<< "$file")"
-          done < <(git -C diary ls-files -z -- diary-content/)
-          test -s "diary/diary-content/content/articles/$(cut -d/ -f3- <<< "$ARTICLE_ROUTE").md"
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: site/package-lock.json
+      - name: Install site dependencies
+        working-directory: site
+        run: npm ci
+      - name: Stage published articles and their images
+        id: stage
+        working-directory: site
+        env:
+          CMS_MODE: ${{ steps.request.outputs.mode }}
+          CMS_ENTRY: ${{ steps.request.outputs.entry }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { execFileSync } from 'node:child_process'
+          import { appendFileSync, copyFileSync, existsSync, lstatSync, mkdirSync, readFileSync, rmSync } from 'node:fs'
+          import { dirname, resolve } from 'node:path'
+          import { createMarkdownRenderer } from 'vitepress'
+
+          const content = '../diary'
+          const files = execFileSync('git', ['-C', content, 'ls-files', '-z', '--', 'diary-content/'], { encoding: 'utf8' }).split('\0').filter(Boolean)
+          const articlePath = /^diary-content\/content\/articles\/(technical-notes|development-journal|reflections|life-moments)\/([a-z0-9]+(?:-[a-z0-9]+)*)\.md$/
+          const imagePath = /^diary-content\/public\/images\/diary\/[a-z0-9][a-z0-9_.-]*\.(?:jpe?g|png|gif|webp)$/i
+          const images = new Set(files.filter(file => imagePath.test(file)))
+          const linkedImages = new Set()
+          const entry = process.env.CMS_ENTRY
+          if (!files.includes(entry)) throw new Error('Save the entry in Pages CMS before running this action.')
+          const renderer = await createMarkdownRenderer(resolve('docs'), { html: false }, '/')
+          let entryPublished = false
+
+          function copy(source, destination) {
+            mkdirSync(dirname(destination), { recursive: true })
+            copyFileSync(source, destination)
+          }
+
+          for (const file of files) {
+            const match = articlePath.exec(file)
+            if (!match && !images.has(file)) throw new Error('Unexpected Diary file: ' + file)
+            const source = resolve(content, file)
+            if (!lstatSync(source).isFile()) throw new Error('Expected a regular file: ' + file)
+            if (!match) continue
+
+            const [, category, slug] = match
+            const relativePath = 'content/articles/' + category + '/' + slug + '.md'
+            const path = resolve('docs', relativePath)
+            const env = { path, relativePath }
+            const html = renderer.render(readFileSync(source, 'utf8'), env)
+            const metadata = env.frontmatter ?? {}
+            if (metadata.status !== 'published' || metadata.draft) {
+              rmSync(path, { force: true })
+              continue
+            }
+            if (metadata.category !== category || metadata.slug !== slug) {
+              throw new Error('The category and URL name must match the article path: ' + file)
+            }
+            if (file === entry) entryPublished = true
+            copy(source, path)
+            for (const image of html.matchAll(/<img\b[^>]*\bsrc="(\/images\/diary\/[^"]+)"/g)) {
+              linkedImages.add(image[1])
+            }
+          }
+
+          if (process.env.CMS_MODE === 'publish-diary' && !entryPublished) {
+            throw new Error('Set the entry status to 待发布 and save it before publishing.')
+          }
+          for (const url of linkedImages) {
+            const file = 'diary-content/public' + url
+            const destination = resolve('docs/public' + url)
+            if (!imagePath.test(file)) throw new Error('Unsupported Diary image path: ' + url)
+            if (images.has(file)) copy(resolve(content, file), destination)
+            else if (!existsSync(destination)) throw new Error('Missing Diary image: ' + url)
+          }
+          console.log('Diary content snapshot: ' + execFileSync('git', ['-C', content, 'rev-parse', 'HEAD'], { encoding: 'utf8' }).trim())
+          const route = entry.replace('diary-content/content/articles/', '/mailbox/').replace(/\.md$/, '')
+          process.stdout.write('Checked ' + route + '\n')
+          appendFileSync(process.env.GITHUB_OUTPUT, 'route=' + route + '\npublished=' + entryPublished + '\n')
+          NODE
       - name: Build website
         working-directory: site
         env:
           SITE_BASE: /
-        run: |
-          npm ci
-          npm run build
+        run: npm run build
       - name: Prepare release archive
         env:
-          ARTICLE_ROUTE: ${{ inputs.article_route }}
+          ARTICLE_ROUTE: ${{ steps.stage.outputs.route }}
+          ENTRY_PUBLISHED: ${{ steps.stage.outputs.published }}
+          CMS_MODE: ${{ steps.request.outputs.mode }}
         run: |
-          test -s "site/docs/.vitepress/dist$ARTICLE_ROUTE.html"
-          tar -czf website.tar.gz -C site/docs/.vitepress/dist .
+          if [[ "$ENTRY_PUBLISHED" == true ]]; then
+            test -s "site/docs/.vitepress/dist$ARTICLE_ROUTE.html"
+          else
+            test ! -e "site/docs/.vitepress/dist$ARTICLE_ROUTE.html"
+          fi
+          if [[ "$CMS_MODE" == publish-diary ]]; then
+            tar -czf website.tar.gz -C site/docs/.vitepress/dist .
+          fi
       - uses: actions/upload-artifact@v4
+        if: steps.request.outputs.mode == 'publish-diary'
         with:
           name: diary-website
           path: website.tar.gz
@@ -99,6 +162,7 @@ jobs:
 
   deploy:
     needs: build
+    if: needs.build.outputs.mode == 'publish-diary'
     runs-on: ubuntu-latest
     timeout-minutes: 6
     environment:
