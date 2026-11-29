@@ -1,0 +1,119 @@
+# 保存为 diary-content 分支根目录的 .pages.yml。
+# 此配置用于录入稿件。发布与图片上传待与现有 ECS 工作流衔接。
+content:
+  - name: technical-notes
+    label: 技术手记
+    type: collection
+    path: diary-content/content/articles/technical-notes
+    format: yaml-frontmatter
+    subfolders: false
+    filename: "{fields.slug}.md"
+    operations: { rename: false, delete: false }
+    view: { primary: title, sort: date, order: desc }
+    view: { primary: title, sort: [date], default: { sort: date, order: desc } }
+    fields:
+      - { name: title, label: 标题, type: string, required: true }
+      - name: slug
+        label: 网址名
+        type: string
+        required: true
+        pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+        description: 使用小写英文字母、数字和连字符。已有文章请保留原网址名。
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options: { format: yyyy-MM-dd }
+      - { name: category, type: string, hidden: true, default: technical-notes }
+      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - { name: excerpt, label: 摘要, type: text }
+      - { name: tags, label: 标签, type: string, list: true }
+      - { name: projects, label: 关联项目, type: string, list: true }
+      - { name: body, label: 正文, type: rich-text, required: true }
+  - name: development-journal
+    label: 开发日志
+    type: collection
+    path: diary-content/content/articles/development-journal
+    format: yaml-frontmatter
+    subfolders: false
+    filename: "{fields.slug}.md"
+    operations: { rename: false, delete: false }
+    view: { primary: title, sort: date, order: desc }
+    view: { primary: title, sort: [date], default: { sort: date, order: desc } }
+    fields:
+      - { name: title, label: 标题, type: string, required: true }
+      - name: slug
+        label: 网址名
+        type: string
+        required: true
+        pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+        description: 使用小写英文字母、数字和连字符。已有文章请保留原网址名。
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options: { format: yyyy-MM-dd }
+      - { name: category, type: string, hidden: true, default: development-journal }
+      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - { name: excerpt, label: 摘要, type: text }
+      - { name: tags, label: 标签, type: string, list: true }
+      - { name: projects, label: 关联项目, type: string, list: true }
+      - { name: body, label: 正文, type: rich-text, required: true }
+  - name: reflections
+    label: 思考与复盘
+    type: collection
+    path: diary-content/content/articles/reflections
+    format: yaml-frontmatter
+    subfolders: false
+    filename: "{fields.slug}.md"
+    operations: { rename: false, delete: false }
+    view: { primary: title, sort: date, order: desc }
+    view: { primary: title, sort: [date], default: { sort: date, order: desc } }
+    fields:
+      - { name: title, label: 标题, type: string, required: true }
+      - name: slug
+        label: 网址名
+        type: string
+        required: true
+        pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+        description: 使用小写英文字母、数字和连字符。已有文章请保留原网址名。
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options: { format: yyyy-MM-dd }
+      - { name: category, type: string, hidden: true, default: reflections }
+      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - { name: excerpt, label: 摘要, type: text }
+      - { name: tags, label: 标签, type: string, list: true }
+      - { name: projects, label: 关联项目, type: string, list: true }
+      - { name: body, label: 正文, type: rich-text, required: true }
+  - name: life-moments
+    label: 生活碎片
+    type: collection
+    path: diary-content/content/articles/life-moments
+    format: yaml-frontmatter
+    subfolders: false
+    filename: "{fields.slug}.md"
+    operations: { rename: false, delete: false }
+    view: { primary: title, sort: date, order: desc }
+    view: { primary: title, sort: [date], default: { sort: date, order: desc } }
+    fields:
+      - { name: title, label: 标题, type: string, required: true }
+      - name: slug
+        label: 网址名
+        type: string
+        required: true
+        pattern: '^[a-z0-9]+(-[a-z0-9]+)*$'
+        description: 使用小写英文字母、数字和连字符。已有文章请保留原网址名。
+      - name: date
+        label: 日期
+        type: date
+        required: true
+        options: { format: yyyy-MM-dd }
+      - { name: category, type: string, hidden: true, default: life-moments }
+      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - { name: excerpt, label: 摘要, type: text }
+      - { name: tags, label: 标签, type: string, list: true }
+      - { name: projects, label: 关联项目, type: string, list: true }
+      - { name: body, label: 正文, type: rich-text, required: true }
