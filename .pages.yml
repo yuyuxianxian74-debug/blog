@@ -1,15 +1,25 @@
 # 保存为 diary-content 分支根目录的 .pages.yml。
-# 此配置用于录入稿件。发布与图片上传待与现有 ECS 工作流衔接。
+# 草稿保存在 GitHub。将状态设为「待发布」后，从文章页面手动发起部署。
+settings:
+  content:
+    merge: true
+media:
+  input: diary-content/public/images/diary
+  output: /images/diary
+  extensions: [jpg, jpeg, png, gif, webp]
+  rename: random
 content:
   - name: technical-notes
     label: 技术手记
     type: collection
     path: diary-content/content/articles/technical-notes
+    actions:
+      - { name: validate-diary, label: 检查构建, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
+      - { name: publish-diary, label: 发布到博客, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
     format: yaml-frontmatter
     subfolders: false
     filename: "{fields.slug}.md"
     operations: { rename: false, delete: false }
-    view: { primary: title, sort: date, order: desc }
     view: { primary: title, sort: [date], default: { sort: date, order: desc } }
     fields:
       - { name: title, label: 标题, type: string, required: true }
@@ -25,7 +35,15 @@ content:
         required: true
         options: { format: yyyy-MM-dd }
       - { name: category, type: string, hidden: true, default: technical-notes }
-      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - name: status
+        label: 状态
+        type: select
+        required: true
+        default: draft
+        options:
+          values:
+            - { name: draft, label: 草稿 }
+            - { name: published, label: 待发布或已发布 }
       - { name: excerpt, label: 摘要, type: text }
       - { name: tags, label: 标签, type: string, list: true }
       - { name: projects, label: 关联项目, type: string, list: true }
@@ -34,11 +52,13 @@ content:
     label: 开发日志
     type: collection
     path: diary-content/content/articles/development-journal
+    actions:
+      - { name: validate-diary, label: 检查构建, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
+      - { name: publish-diary, label: 发布到博客, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
     format: yaml-frontmatter
     subfolders: false
     filename: "{fields.slug}.md"
     operations: { rename: false, delete: false }
-    view: { primary: title, sort: date, order: desc }
     view: { primary: title, sort: [date], default: { sort: date, order: desc } }
     fields:
       - { name: title, label: 标题, type: string, required: true }
@@ -54,7 +74,15 @@ content:
         required: true
         options: { format: yyyy-MM-dd }
       - { name: category, type: string, hidden: true, default: development-journal }
-      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - name: status
+        label: 状态
+        type: select
+        required: true
+        default: draft
+        options:
+          values:
+            - { name: draft, label: 草稿 }
+            - { name: published, label: 待发布或已发布 }
       - { name: excerpt, label: 摘要, type: text }
       - { name: tags, label: 标签, type: string, list: true }
       - { name: projects, label: 关联项目, type: string, list: true }
@@ -63,11 +91,13 @@ content:
     label: 思考与复盘
     type: collection
     path: diary-content/content/articles/reflections
+    actions:
+      - { name: validate-diary, label: 检查构建, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
+      - { name: publish-diary, label: 发布到博客, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
     format: yaml-frontmatter
     subfolders: false
     filename: "{fields.slug}.md"
     operations: { rename: false, delete: false }
-    view: { primary: title, sort: date, order: desc }
     view: { primary: title, sort: [date], default: { sort: date, order: desc } }
     fields:
       - { name: title, label: 标题, type: string, required: true }
@@ -83,7 +113,15 @@ content:
         required: true
         options: { format: yyyy-MM-dd }
       - { name: category, type: string, hidden: true, default: reflections }
-      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - name: status
+        label: 状态
+        type: select
+        required: true
+        default: draft
+        options:
+          values:
+            - { name: draft, label: 草稿 }
+            - { name: published, label: 待发布或已发布 }
       - { name: excerpt, label: 摘要, type: text }
       - { name: tags, label: 标签, type: string, list: true }
       - { name: projects, label: 关联项目, type: string, list: true }
@@ -92,11 +130,13 @@ content:
     label: 生活碎片
     type: collection
     path: diary-content/content/articles/life-moments
+    actions:
+      - { name: validate-diary, label: 检查构建, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
+      - { name: publish-diary, label: 发布到博客, scope: entry, workflow: deploy-ecs-diary.yml, ref: main }
     format: yaml-frontmatter
     subfolders: false
     filename: "{fields.slug}.md"
     operations: { rename: false, delete: false }
-    view: { primary: title, sort: date, order: desc }
     view: { primary: title, sort: [date], default: { sort: date, order: desc } }
     fields:
       - { name: title, label: 标题, type: string, required: true }
@@ -112,7 +152,15 @@ content:
         required: true
         options: { format: yyyy-MM-dd }
       - { name: category, type: string, hidden: true, default: life-moments }
-      - { name: status, label: 状态, type: string, readonly: true, default: draft }
+      - name: status
+        label: 状态
+        type: select
+        required: true
+        default: draft
+        options:
+          values:
+            - { name: draft, label: 草稿 }
+            - { name: published, label: 待发布或已发布 }
       - { name: excerpt, label: 摘要, type: text }
       - { name: tags, label: 标签, type: string, list: true }
       - { name: projects, label: 关联项目, type: string, list: true }
