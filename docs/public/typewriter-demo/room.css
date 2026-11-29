@@ -52,7 +52,6 @@
 .room-demo .nav { border-color: color-mix(in srgb, currentColor 22%, transparent); }
 .room-demo nav a.active::after { background: currentColor; }
 .room-demo .afterword { background: color-mix(in srgb, var(--wall) 90%, var(--desk)); }
-.room-control { color: inherit; background: var(--wall); border: 1px solid currentColor; padding: 4px; font: inherit; max-width: 100%; }
 .room-dust { position: absolute; inset: 0; width: 100%; height: 100%; }
 .room-demo .paper-wrap { animation: none; z-index: var(--paper-plane); }
 .room-demo .paper { box-shadow: 2px 8px 19px #39271d49; }
@@ -81,7 +80,6 @@
   color: var(--room-ink);
   transition: background-color 3s, color 3s;
 }
-.room-site-control { display: flex; justify-content: flex-end; margin: 10px 24px; font-size: 12px; }
 @media (max-width: 650px) {
   .room-demo .nav { gap: 8px; }
   .room-demo .hero-bottom > span { display: none; }
@@ -103,7 +101,6 @@
   transition: background-color 3s, color 3s;
 }
 :root[data-room-time] .Layout .blog-home { background-color: var(--hero-wall); }
-@media (max-width: 767px) { .room-site-control { margin: 8px; font-size: 10px; } }
 
 @property --beam { syntax: '<color>'; inherits: true; initial-value: #fff8deaf; }
 @property --wall { syntax: '<color>'; inherits: true; initial-value: #f5f1e8; }

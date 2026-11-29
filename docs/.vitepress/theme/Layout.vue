@@ -70,9 +70,6 @@ onUnmounted(() => {
     <template #nav-bar-content-before>
       <BeijingClock v-if="showNavClock" class="nav-clock" />
     </template>
-    <template #nav-bar-content-after>
-      <label v-if="!showNavClock" class="room-site-control"><select class="room-control" data-room-control aria-label="房间光线"><option value="auto">随北京时间</option><option value="dawn">清晨</option><option value="day">白天</option><option value="sunset">黄昏</option><option value="night">深夜</option></select></label>
-    </template>
   </DefaultTheme.Layout>
   <div v-if="pageTransition" class="chapter-veil" :class="pageTransition" aria-hidden="true" />
 </template>
