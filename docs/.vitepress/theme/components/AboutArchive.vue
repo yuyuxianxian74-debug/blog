@@ -29,12 +29,22 @@ const tools = [
       <div class="about-masthead"><span>{{ profile.author }}</span><span>PERSONAL RECORD / 001</span></div>
       <header class="about-intro">
         <div><h1 id="about-title">ABOUT ME</h1><p>PERSONAL ARCHIVE / CONTENT INDEX</p></div>
-        <div class="about-plaster" aria-hidden="true">
-          <img class="about-plaster-day" :src="plasterDay" alt="" width="640" height="626" decoding="async" />
-          <img class="about-plaster-night" :src="plasterNight" alt="" width="640" height="626" decoding="async" />
-        </div>
+        <figure class="about-plaster" aria-hidden="true">
+          <div class="about-plaster-art">
+            <div class="about-plaster-layer about-plaster-day" :style="{ '--portrait-mask': `url(${plasterDay})` }">
+              <img :src="plasterDay" alt="" width="640" height="626" />
+            </div>
+            <div class="about-plaster-layer about-plaster-night" :style="{ '--portrait-mask': `url(${plasterNight})` }">
+              <img :src="plasterNight" alt="" width="640" height="626" />
+            </div>
+          </div>
+          <figcaption>FIG. 001</figcaption>
+        </figure>
         <nav class="about-index" aria-label="个人档案目录">
-          <a v-for="section in sections" :key="section.id" :href="`#${section.id}`"><span>{{ section.number }}</span><span>{{ section.title }}<span class="index-chinese"> — {{ section.name }}</span></span></a>
+          <a v-for="section in sections" :key="section.id" :href="`#${section.id}`">
+            <span>{{ section.number }}</span>
+            <span>{{ section.title }}<span class="index-chinese"><span class="index-dash" aria-hidden="true"> — </span>{{ section.name }}</span></span>
+          </a>
         </nav>
       </header>
 
@@ -111,29 +121,56 @@ const tools = [
 }
 .about-archive :deep(.engineering-paper) { background:linear-gradient(110deg, color-mix(in srgb, var(--about-ink) 4%, transparent), transparent 35%, color-mix(in srgb, var(--about-ink) 3%, transparent)); }
 .about-archive :deep(.engineering-paper-grain) { opacity:.15; mix-blend-mode:soft-light; }
-.about-inner { position:relative; z-index:1; max-width:1240px; margin:auto; padding:30px clamp(24px,5vw,72px) 60px; }
-.about-masthead { display:flex; justify-content:space-between; gap:16px; border-bottom:1px solid var(--about-rule); padding-bottom:12px; font:10px/1.6 var(--blog-font-manuscript); letter-spacing:.12em; }
+.about-inner { position:relative; max-width:1240px; margin:auto; padding:30px clamp(24px,5vw,72px) 60px; }
+.about-masthead { display:flex; justify-content:space-between; gap:16px; border-bottom:1px solid var(--about-rule); padding-bottom:12px; font:11px/1.6 var(--blog-font-manuscript); letter-spacing:.12em; }
 .about-intro {
   display:grid;
   align-items:center;
   padding:clamp(30px,5.4vw,56px) 0;
 }
 .about-intro h1 { margin:0; font:500 clamp(46px,6.5vw,88px)/1.05 var(--about-serif); letter-spacing:-.05em; white-space:nowrap; }
-.about-intro p { margin:14px 0 0; color:var(--about-muted); font:11px/1.6 var(--blog-font-manuscript); letter-spacing:.1em; }
-.about-plaster { display:grid; isolation:isolate; }
-.about-plaster img {
+.about-intro p { margin:14px 0 0; color:var(--about-ink); font:12px/1.6 var(--blog-font-manuscript); letter-spacing:.1em; }
+.about-plaster {
+  position:relative;
+  margin:0;
+  aspect-ratio:640 / 626;
+}
+.about-plaster-art {
+  position:absolute;
+  inset:0;
+  display:grid;
+  overflow-x:clip;
+  filter:grayscale(.5) sepia(.35) brightness(.8);
+  opacity:.8;
+  mix-blend-mode:var(--about-plaster-blend, normal);
+}
+.about-plaster-layer {
+  position:relative;
   grid-area:1 / 1;
-  width:100%;
-  height:auto;
+  mask-image:radial-gradient(ellipse at 50% 45%, #000 55%, transparent 85%);
   transition:opacity 3s ease;
 }
-.about-plaster-day {
-  opacity:calc(1 - var(--about-plaster-night-mix, 0));
-  filter:sepia(.22) brightness(.91);
+.about-plaster-layer img { display:block; width:100%; height:auto; }
+.about-plaster-layer::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  background:url('../assets/paper-grain.svg') 0 0 / 256px 256px;
+  opacity:.15;
+  mix-blend-mode:overlay;
+  mask:var(--portrait-mask) center / contain no-repeat;
 }
-.about-plaster-night {
-  opacity:var(--about-plaster-night-mix, 0);
-  mix-blend-mode:plus-lighter;
+.about-plaster-day { opacity:calc(1 - var(--about-plaster-night-mix, 0)); }
+.about-plaster-night { opacity:var(--about-plaster-night-mix, 0); mix-blend-mode:plus-lighter; }
+.about-plaster figcaption {
+  position:absolute;
+  top:100%;
+  width:100%;
+  color:var(--about-muted);
+  text-align:center;
+  font:9px/1.2 var(--blog-font-manuscript);
+  letter-spacing:.08em;
 }
 .about-index { display:grid; gap:8px; padding-left:24px; border-left:1px solid var(--about-rule); font:12px/1.7 var(--blog-font-manuscript); }
 .about-index a { display:block; color:inherit; text-decoration:none; }
@@ -204,20 +241,28 @@ h3 { margin:0; font:600 25px/1.35 var(--about-serif); }
     align-self:end;
     margin-top:clamp(20px,4vw,32px);
     justify-self:center;
-    overflow-x:clip;
   }
-  .about-plaster img { transform:scale(1.22); transform-origin:50% 76%; }
+  .about-plaster-layer { transform:scale(1.22); transform-origin:50% 76%; }
   .toolbox-grid { grid-template-columns:repeat(2,minmax(0,1fr)); gap:32px 0; }
   .toolbox-column:nth-child(3) { border-left:0; padding-left:0; }
 }
 @media (max-width:639px) {
   :global(body:has(.about-archive)) { min-width:0; }
   .about-inner { padding:24px 22px 40px; }
-  .about-masthead { font-size:8px; letter-spacing:.04em; }
+  .about-masthead { font-size:9px; letter-spacing:.04em; }
+  .about-intro { row-gap:14px; }
   .about-intro h1 { font-size:clamp(29px,10vw,49px); }
-  .about-intro p { font-size:8px; letter-spacing:.05em; }
-  .about-index { padding-left:8px; font-size:10px; }
-  .about-index a>span:first-child { width:20px; }
+  .about-intro p { margin-top:8px; font-size:9px; line-height:1.45; letter-spacing:.05em; }
+  .about-index { gap:9px; padding-left:10px; font-size:10px; line-height:1.45; }
+  .about-index a>span:first-child { width:22px; }
+  .index-chinese { display:block; margin-top:2px; color:var(--about-muted); }
+  .index-dash { display:none; }
+  .about-plaster {
+    margin-top:0;
+    /* Align the visible base with the last directory line. */
+    bottom:4px;
+  }
+  .about-plaster figcaption { margin-top:3px; }
   .archive-section { padding:28px 0 32px; }
   .section-label { gap:18px; }
   .section-number { font-size:54px; }
@@ -235,6 +280,6 @@ h3 { margin:0; font:600 25px/1.35 var(--about-serif); }
 }
 @media (prefers-reduced-motion:reduce) {
   :global(html:has(.about-archive)) { scroll-behavior:auto; }
-  .about-plaster img { transition:none; }
+  .about-plaster-layer { transition:none; }
 }
 </style>

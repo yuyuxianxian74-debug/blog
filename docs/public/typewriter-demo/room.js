@@ -50,6 +50,7 @@ function sync(refreshHero = false) {
   const light = wallLuminance > 150
   const nightMix = Math.max(0, Math.min(1, (185 - wallLuminance) / 115))
   root.style.setProperty('--about-plaster-night-mix', nightMix.toFixed(3))
+  root.style.setProperty('--about-plaster-blend', light ? 'normal' : 'screen')
   root.style.setProperty('--room-ink', light ? '#30271f' : '#f6ead7')
   root.style.setProperty('--room-muted', light ? '#594839' : '#decbb7')
   root.style.setProperty('--lace-blend', light ? 'multiply' : 'screen')

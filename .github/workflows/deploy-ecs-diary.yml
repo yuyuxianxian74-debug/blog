@@ -83,6 +83,7 @@ jobs:
           const linkedImages = new Set()
           const entry = process.env.CMS_ENTRY
           if (!files.includes(entry)) throw new Error('Save the entry in Pages CMS before running this action.')
+          rmSync(resolve('docs/content/articles'), { recursive: true, force: true })
           const renderer = await createMarkdownRenderer(resolve('docs'), { html: false }, '/')
           let entryPublished = false
 
