@@ -1,0 +1,6 @@
+:root {
+  --blog-font-manuscript: 'Courier New', 'Courier', 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif;
+  --letter-prose-font: Georgia, 'Times New Roman', 'Songti SC', 'SimSun', serif;
+  --letter-body-size: 17px;
+  --letter-body-leading: 1.95;
+}
