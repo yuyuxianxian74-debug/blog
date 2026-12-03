@@ -76,7 +76,7 @@ defineEmits(['open'])
 .letter-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-shrink: 0; }
 .letter-reading-time { font-size: 9px; line-height: 1.6; color: #83725f; margin-right: auto; }
 .letter-read { font-size: 9px; letter-spacing: .08em; color: #76634d; border-bottom: 1px solid #a8997d60; padding-bottom: 3px; white-space: nowrap; }
-.desk-letter:focus-visible { outline: 2px solid #8b755a; outline-offset: 5px; }
+.desk-letter:focus-visible { outline: 2px solid currentColor; outline-offset: 5px; }
 @media (hover: hover) and (pointer: fine) {
   .desk-letter:hover { transform: translateY(-12px) rotate(calc(var(--tilt) * -.6)); filter: drop-shadow(1px 8px 5px #20160f70); }
 }

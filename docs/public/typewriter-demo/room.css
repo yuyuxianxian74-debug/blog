@@ -58,6 +58,7 @@
 .room-demo .paper:not(.pilot-paper) {
   filter: blur(var(--paper-blur)) brightness(calc(var(--paper-tone) + var(--room-glint, 0)));
   opacity: var(--paper-opacity);
+  box-shadow: 2px 8px 19px #39271d49, 0 0 11px rgb(255 205 135 / var(--room-glint, 0));
 }
 .room-demo .typing-page {
   filter: brightness(calc(1 + var(--room-glint, 0)));
@@ -90,9 +91,6 @@
   .room-dust { display: none; }
 }
 
-.room-demo .paper:not(.pilot-paper) {
-  box-shadow: 2px 8px 19px #39271d49, 0 0 11px rgb(255 205 135 / var(--room-glint, 0));
-}
 .room-demo .paper-wrap:nth-child(3n + 1) .paper { animation-duration: calc(var(--speed) * 1.45); }
 .room-demo .paper-wrap:nth-child(3n) .paper { animation-duration: calc(var(--speed) * .76); }
 :root[data-room-time] .Layout .VPNavBar { --vp-nav-bg-color: var(--wall); }
@@ -105,12 +103,22 @@
 @property --beam { syntax: '<color>'; inherits: true; initial-value: #fff8deaf; }
 @property --wall { syntax: '<color>'; inherits: true; initial-value: #f5f1e8; }
 @property --desk { syntax: '<color>'; inherits: true; initial-value: #b8a38c; }
-:root[data-room-ready] { transition: --beam 3s, --wall 3s, --desk 3s; }
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  :root[data-room-ready] { transition: --beam 3s, --wall 3s, --desk 3s; }
+}
+/* On touch screens the small minute-to-minute palette steps need no full-page animation. */
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+  :root[data-room-time] body,
+  :root[data-room-time] .Layout,
+  :root[data-room-time] .Layout :is(.manuscript-home:not(.blog-home), .intro, .vp-doc) {
+    transition: none;
+  }
+}
 /* Initial layout must use the resolved palette, without transitions from fallback colours. */
-:root:not([data-room-ready]),
-:root:not([data-room-ready]) *,
-:root:not([data-room-ready]) *::before,
-:root:not([data-room-ready]) *::after { transition: none !important; }
+:root:is(:not([data-room-ready]), [data-room-switching]),
+:root:is(:not([data-room-ready]), [data-room-switching]) *,
+:root:is(:not([data-room-ready]), [data-room-switching]) *::before,
+:root:is(:not([data-room-ready]), [data-room-switching]) *::after { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
 
 .room-demo .paper-wrap .paper {

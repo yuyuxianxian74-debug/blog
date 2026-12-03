@@ -916,7 +916,7 @@ onUnmounted(() => {
     <BeijingClock class="room-clock" />
     <div class="static-room-copy">
       <p class="room-edition">A PERSONAL ARCHIVE / VOL. 01</p>
-      <h1 id="diary-title"><a :href="withBase(currentSection.target)" :aria-disabled="leaving" @click="openDiary">{{ currentSection.title }}</a></h1>
+      <h1 id="diary-title"><a :href="withBase(currentSection.target)" :aria-disabled="leaving" @click="openDiary" @contextmenu="$event.pointerType === 'touch' && $event.preventDefault()">{{ currentSection.title }}</a></h1>
       <div class="room-switch" role="group" aria-label="首页内容切换">
         <button type="button" :aria-pressed="section === 'diary'" :disabled="leaving" @click="section = 'diary'">DIARY</button>
         <span aria-hidden="true">&amp;</span>
@@ -986,7 +986,20 @@ onUnmounted(() => {
 .static-room-copy h1 a { color: inherit; text-decoration: none; }
 .room-switch { display:flex; justify-content:center; align-items:baseline; gap:12px; font:12px var(--blog-font-manuscript); letter-spacing:.09em; color:var(--hero-muted, #aaa294); }
 .room-switch button { padding:3px 0; border:0; border-bottom:1px solid transparent; background:none; color:inherit; font:inherit; letter-spacing:inherit; cursor:pointer; transition:color .2s, border-color .2s; }
-.room-switch button:hover, .room-switch button:focus-visible { color:var(--hero-ink, #e5ddce); }
+@media (hover:hover) and (pointer:fine) {
+  .room-switch button:hover { color:var(--hero-ink, #e5ddce); }
+}
+@media (pointer:coarse) {
+  .room-switch button { min-width:44px; min-height:44px; }
+}
+@media (any-pointer:coarse) and (prefers-reduced-motion:no-preference) {
+  .room-switch button {
+    transition:color .2s, border-color .2s,
+      opacity var(--blog-press-duration) var(--blog-interaction-easing),
+      scale var(--blog-press-duration) var(--blog-interaction-easing);
+  }
+}
+.room-switch button:focus-visible { color:var(--hero-ink, #e5ddce); }
 .room-switch button[aria-pressed='true'] { color:var(--hero-ink, #e5ddce); border-bottom-color:currentColor; }
 .room-switch button:focus-visible { outline:1px solid currentColor; outline-offset:4px; }
 .static-model { position: relative; width: min(100%, 900px); height: clamp(300px, 42vw, 490px); margin: -5px auto clamp(46px, 7vw, 108px); }

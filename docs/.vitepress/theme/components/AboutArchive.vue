@@ -176,7 +176,7 @@ const tools = [
 .about-index a { display:block; color:inherit; text-decoration:none; }
 .about-index a>span:first-child { display:inline-block; width:30px; color:var(--about-muted); }
 a:focus-visible { outline:2px solid var(--about-ink); outline-offset:5px; }
-.archive-section { border-top:1px solid var(--about-rule); padding:clamp(34px,4.5vw,56px) 0; scroll-margin-top:88px; }
+.archive-section { border-top:1px solid var(--about-rule); padding:clamp(34px,4.5vw,56px) 0; scroll-margin-top:calc(var(--vp-nav-height, 64px) + 24px); }
 .section-label { display:flex; gap:22px; align-items:flex-start; margin-bottom:22px; }
 .section-number { color:transparent; -webkit-text-stroke:1px var(--about-muted); font:400 62px/.9 var(--about-serif); letter-spacing:-.04em; }
 .section-label h2 { margin:0; font:12px/1.7 var(--blog-font-manuscript); text-transform:uppercase; letter-spacing:.1em; }
@@ -208,7 +208,9 @@ h3 { margin:0; font:600 25px/1.35 var(--about-serif); }
 .contact-links { list-style:none; margin:0; padding:0; border-top:1px solid var(--about-rule); }
 .contact-links li { border-bottom:1px solid var(--about-rule); display:flex; justify-content:space-between; align-items:center; gap:16px; min-height:56px; padding:14px 0; font-size:17px; }
 .contact-links a { display:flex; align-items:center; justify-content:space-between; width:100%; color:inherit; text-decoration:none; }
-.contact-links a:hover>span:first-child { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:1px; }
+@media (hover:hover) and (pointer:fine) {
+  .contact-links a:hover>span:first-child { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:1px; }
+}
 .contact-links small { color:var(--about-muted); font:10px/1.8 var(--blog-font-manuscript); }
 .contact-links a small { display:block; margin-top:3px; }
 .contact-envelope { width:min(100%, 280px); justify-self:end; color:var(--about-muted); transform:rotate(-5deg); pointer-events:none; }
@@ -277,6 +279,12 @@ h3 { margin:0; font:600 25px/1.35 var(--about-serif); }
   .toolbox-column .toolbox-keywords { margin-top:10px; }
   .contact-layout { padding-bottom:0; }
   .contact-envelope { display:none; }
+}
+@media (pointer:coarse) {
+  .about-index { row-gap:0; }
+  .about-index a { display:grid; grid-template-columns:auto minmax(0,1fr); align-content:center; min-height:44px; }
+  .contact-links li { padding-block:0; }
+  .contact-links a { min-height:56px; }
 }
 @media (prefers-reduced-motion:reduce) {
   :global(html:has(.about-archive)) { scroll-behavior:auto; }
