@@ -248,7 +248,9 @@ onUnmounted(() => {
   text-underline-offset: .42em;
 }
 
-.signature-links a:hover { text-decoration-line: underline; }
+@media (hover: hover) and (pointer: fine) {
+  .signature-links a:hover { text-decoration-line: underline; }
+}
 .signature-links a:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
 
 .visually-hidden {

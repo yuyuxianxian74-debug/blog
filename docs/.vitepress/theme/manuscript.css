@@ -1,6 +1,6 @@
 /* Manuscript study: local system fonts, no remote font requests. */
+@import './letter-typography.css';
 :root {
-  --blog-font-manuscript: 'Courier New', 'Courier', 'Songti SC', 'SimSun', 'Noto Serif CJK SC', serif;
   --vp-font-family-base: var(--blog-font-manuscript);
   --vp-font-family-mono: 'Courier New', 'Courier', 'Songti SC', 'SimSun', monospace;
   --vp-c-brand-1: #514a40;
@@ -45,7 +45,9 @@ body, button, input, select, textarea { font-family: var(--vp-font-family-base);
 .manuscript-home .intro h1 { font-size: 27px; letter-spacing: 4px; margin-bottom: 17px; }
 .manuscript-home .intro-description { margin: 0 0 27px; font-family: var(--vp-font-family-base); font-size: 14px; line-height: 2; }
 .manuscript-home .primary-link { border-radius: 0; background: #39362f; padding: 11px 20px; }
-.manuscript-home .primary-link:hover { background: #5c554a; }
+@media (hover: hover) and (pointer: fine) {
+  .manuscript-home .primary-link:hover { background: #5c554a; }
+}
 .manuscript-home .quiet-link { font-family: var(--vp-font-family-base); }
 .manuscript-home .hero-footnote { font-family: var(--vp-font-family-base); font-size: 11px; letter-spacing: 2px; }
 .manuscript-home .topic-strip { font-family: var(--vp-font-family-base); }

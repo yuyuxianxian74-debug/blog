@@ -21,7 +21,7 @@ const unpublished = readdirSync(articleRoot, { recursive: true })
   })
 // Inline the shared initializer so the first paint never waits for a network request.
 const roomInit = readFileSync(new URL('../public/typewriter-demo/room.js', import.meta.url), 'utf8')
-const roomStyle = `${base}typewriter-demo/room.css?v=day-night-7`
+const roomStyle = `${base}typewriter-demo/room.css?v=day-night-9`
 const roomScript = `if (!document.documentElement.dataset.roomTime) {${roomInit}}`
 
 export default defineConfig({
@@ -52,6 +52,8 @@ export default defineConfig({
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: `${base}favicon.svg?v=xianyu` }],
     ['link', { rel: 'stylesheet', href: roomStyle }],
+    ['link', { rel: 'stylesheet', href: `${base}touch-feedback.css?v=2` }],
+    ['script', { src: `${base}touch-feedback.js`, defer: '' }],
     ['script', { id: 'writing-room-init' }, roomScript]
   ],
   themeConfig: {

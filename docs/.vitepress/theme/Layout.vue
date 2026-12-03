@@ -1,12 +1,18 @@
 <script setup>
 import DefaultTheme from 'vitepress/theme-without-fonts'
 import { useData, useRouter } from 'vitepress'
-import { computed, nextTick, onUnmounted, provide, ref } from 'vue'
+import { computed, nextTick, onMounted, onUnmounted, provide, ref } from 'vue'
 import LetterArticle from './components/LetterArticle.vue'
 import FloralMargins from './components/FloralMargins.vue'
 import BeijingClock from './components/BeijingClock.vue'
+import { bindMobilePanels } from './mobilePanels'
 
-const { page } = useData()
+const { page, isDark } = useData()
+function syncThemeSwitch() {
+  const tone = document.documentElement.dataset.roomTone
+  if (tone) isDark.value = tone === 'dark'
+}
+provide('toggle-appearance', () => document.dispatchEvent(new Event('room-toggle-appearance')))
 const isLetter = computed(() => /^mailbox\/[^/]+\/[^/]+\.md$/.test(page.value.relativePath))
 const showNavClock = computed(() => {
   const path = page.value.relativePath
@@ -56,7 +62,15 @@ async function paperNavigate(url, { fromBlack = false } = {}) {
   }
 }
 provide('paperNavigate', paperNavigate)
+let unbindMobilePanels
+onMounted(() => {
+  unbindMobilePanels = bindMobilePanels()
+  document.addEventListener('room-tone-change', syncThemeSwitch)
+  syncThemeSwitch()
+})
 onUnmounted(() => {
+  unbindMobilePanels?.()
+  document.removeEventListener('room-tone-change', syncThemeSwitch)
   mounted = false
   for (const [timer, resolve] of delays) { window.clearTimeout(timer); resolve() }
   delays.clear()

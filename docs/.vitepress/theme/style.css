@@ -136,16 +136,20 @@
   margin-left:25px
 }
 
-.primary-link:hover {
-  background:#49745a
+@media (hover: hover) and (pointer: fine) {
+  .primary-link:hover {
+    background:#49745a
+  }
 }
 
 .quiet-link span {
   margin-left:8px
 }
 
-.quiet-link:hover {
-  color:var(--vp-c-brand-1)
+@media (hover: hover) and (pointer: fine) {
+  .quiet-link:hover {
+    color:var(--vp-c-brand-1)
+  }
 }
 
 .hero-footnote {
@@ -322,8 +326,10 @@
   font-weight:400
 }
 
-.post-row:hover h3,.post-row:hover .post-arrow {
-  color:var(--vp-c-brand-1)
+@media (hover: hover) and (pointer: fine) {
+  .post-row:hover h3,.post-row:hover .post-arrow {
+    color:var(--vp-c-brand-1)
+  }
 }
 
 .post-row p {
@@ -440,7 +446,7 @@
 }
 
 a:focus-visible,button:focus-visible {
-  outline:2px solid var(--vp-c-brand-1);
+  outline:2px solid currentColor;
   outline-offset:5px
 }
 
@@ -559,5 +565,10 @@ a:focus-visible,button:focus-visible {
   }
   .home-signoff {
     padding-top:30px
+  }
+}
+@media (max-width: 767px) {
+  .VPLocalSearchBox.VPLocalSearchBox > .shell {
+    height: var(--blog-search-viewport, 100dvh);
   }
 }

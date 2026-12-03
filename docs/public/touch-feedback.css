@@ -1,0 +1,116 @@
+:root {
+  --blog-press-duration: 120ms;
+  --blog-panel-duration: 280ms;
+  --blog-interaction-easing: ease-out;
+}
+
+/* Match VitePress's existing menu transition and leave its scroll lock intact. */
+#VPNavScreen:is(.fade-enter-active, .fade-leave-active) {
+  transition: opacity var(--blog-panel-duration) var(--blog-interaction-easing);
+}
+
+#VPNavScreen:is(.fade-enter-active, .fade-leave-active) > .container {
+  transition: transform var(--blog-panel-duration) var(--blog-interaction-easing);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .VPLocalSearchBox > .shell {
+    animation: blog-search-enter var(--blog-panel-duration) var(--blog-interaction-easing);
+  }
+
+  .VPLocalSearchBox > .backdrop {
+    animation: blog-backdrop-enter var(--blog-panel-duration) var(--blog-interaction-easing);
+  }
+}
+
+@keyframes blog-search-enter {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes blog-backdrop-enter {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #VPNavScreen:is(.fade-enter-active, .fade-leave-active),
+  #VPNavScreen:is(.fade-enter-active, .fade-leave-active) > .container,
+  .VPNavBarHamburger :is(.top, .middle, .bottom) {
+    transition: none;
+  }
+
+  #VPNavScreen:is(.fade-enter-from, .fade-leave-to) > .container {
+    transform: none;
+  }
+}
+
+/* Follow each control's local ink color, including paper and dark surfaces. */
+:where(a[href], button, summary, input, select, textarea, [tabindex], [role="button"]:not(.VPLocalSearchBox), [role="switch"]):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 4px;
+}
+
+@media (any-pointer: coarse) {
+  :where(button, summary, nav a[href], [role="button"]:not(.VPLocalSearchBox), [role="switch"], [role="tab"]) {
+    touch-action: manipulation;
+  }
+
+  :where(a[href], button, summary, input, select, textarea, [role="button"]:not(.VPLocalSearchBox), [role="link"], [role="switch"], [role="tab"], [onclick]) {
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  :where(button, summary, [role="button"]:not(.VPLocalSearchBox), [role="switch"], [role="tab"],
+    a[href]:not(.vp-doc a, .letter-body a),
+    nav a[href], .VPNav a[href], .VPNavBarTitle, #diary-title,
+    .desk-letter, .field-entry, .project-source, .mailbox-return, .desk-return,
+    .return-mailbox, .archive-return a, .about-index a, .contact-links a) {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+
+  :where(a[href], button, summary, [role="button"]:not(.VPLocalSearchBox), [role="link"], [role="switch"], [role="tab"],
+    input:is([type="button"], [type="submit"], [type="reset"], [type="checkbox"], [type="radio"])):active:not(:disabled, [aria-disabled="true"]),
+  [data-touch-pressed] {
+    opacity: .88;
+  }
+
+  :where(.desk-letter, .field-entry)[data-touch-pressed] {
+    opacity: .93;
+  }
+
+  :where(.letter-body, .vp-doc) a[href][data-touch-pressed]:not(
+    nav a, .desk-letter, .field-entry, .header-anchor
+  ) {
+    opacity: 1;
+    text-decoration: underline;
+    text-decoration-thickness: .12em;
+    text-underline-offset: .16em;
+  }
+
+  /* This title launches the existing animated navigation. */
+  #diary-title > a {
+    -webkit-touch-callout: none;
+  }
+}
+
+@media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
+  :is(.VPNavBarHamburger, .VPSwitch, .about-index a) {
+    transition: opacity var(--blog-press-duration) var(--blog-interaction-easing),
+      scale var(--blog-press-duration) var(--blog-interaction-easing);
+  }
+
+  .DocSearch-Button.DocSearch {
+    transition: border-color .25s, opacity var(--blog-press-duration) var(--blog-interaction-easing);
+  }
+
+  :where(.VPNavBarHamburger, .VPSwitch, .room-switch button)[data-touch-pressed] {
+    scale: .96;
+  }
+}
+
+@media (forced-colors: active) {
+  :is(a[href], button, summary, input, select, textarea, [tabindex]):focus-visible {
+    outline-color: Highlight;
+  }
+}

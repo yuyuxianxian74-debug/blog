@@ -78,7 +78,9 @@ h2.archive-kicker { margin:0 0 12px; font:10px/1.7 var(--blog-font-manuscript); 
 .project-description { margin:12px 0 14px; max-width:60ch; color:var(--field-muted); font:14px/1.9 var(--blog-font-manuscript); }
 .project-stack { display:flex; flex-wrap:wrap; gap:7px 16px; color:var(--field-muted); font:11px/1.7 var(--blog-font-manuscript); }
 .project-source { width:fit-content; border-bottom:1px solid var(--field-line); font:12px/1.9 var(--blog-font-manuscript); }
-.project-source:hover { border-bottom-color:currentColor; }
+@media (hover: hover) and (pointer: fine) {
+  .project-source:hover { border-bottom-color:currentColor; }
+}
 .archive-empty { display:grid; grid-template-columns:240px minmax(0,1fr); gap:60px; align-items:center; border-block:1px solid var(--field-line); padding:48px 0; }
 .archive-art { width:240px; max-width:100%; height:160px; }
 .archive-empty h2 { margin:0 0 14px; font:500 24px/1.6 var(--project-display-font); }

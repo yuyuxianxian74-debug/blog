@@ -219,20 +219,40 @@ function stop() {
   sheet.style.visibility = ''
 }
 
-function updateScroll() {
-  const remaining = hero.getBoundingClientRect().bottom
-  if (!leaving && remaining < innerHeight * .58) {
+const leaveRatio = .58
+const returnRatio = .8
+let scrollObservers = []
+
+function updateScrollState(pastExit, backWithin) {
+  if (!leaving && pastExit) {
     leaving = true
     for (const timer of timers) clearTimeout(timer)
     timers.clear()
     if (feed?.playState !== 'running') burn()
-  } else if (leaving && remaining > innerHeight * .8) {
+  } else if (leaving && backWithin) {
     stop()
     leaving = false
     startCycle()
   }
 }
-window.addEventListener('scroll', updateScroll, { passive: true })
+
+function observeScrollBoundaries() {
+  for (const observer of scrollObservers) observer.disconnect()
+  const viewportHeight = window.innerHeight
+  // Two lines keep the exit and restart thresholds distinct when scrolling back.
+  scrollObservers = [leaveRatio, returnRatio].map(ratio => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (ratio === leaveRatio) {
+        updateScrollState(!entry.isIntersecting && entry.boundingClientRect.bottom <= entry.rootBounds.top, false)
+      } else {
+        updateScrollState(false, entry.isIntersecting)
+      }
+    }, { rootMargin: `-${viewportHeight * ratio}px 0px 0px 0px` })
+    observer.observe(hero)
+    return observer
+  })
+}
+
 preference.addEventListener('change', () => {
   stop()
   if (!preference.matches) startCycle()
@@ -240,7 +260,9 @@ preference.addEventListener('change', () => {
 window.addEventListener('pagehide', stop)
 window.addEventListener('pageshow', event => { if (event.persisted) startCycle() })
 await modelReady.catch(() => {})
-updateScroll()
+observeScrollBoundaries()
+window.addEventListener('resize', observeScrollBoundaries, { passive: true })
+updateScrollState(hero.getBoundingClientRect().bottom < window.innerHeight * leaveRatio, false)
 startCycle()
 
 
