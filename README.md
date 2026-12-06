@@ -1,88 +1,55 @@
-# 于的手记 · 个人博客
+# xianyu · 个人博客
 
-基于 **VitePress 1.6.4 + Vue 3 + ES Module** 的中文静态博客，使用 npm 管理依赖，面向 GitHub Pages 部署。
+记录编程学习、项目实践和生活随笔。博客使用 **VitePress 1.6.4、Vue 3 和 npm**，静态站点由阿里云 ECS 上的 Nginx 提供访问。
 
-## 本地启动
+[在线博客](https://xianyuyuyu.online/) · [手记 Mailbox](https://xianyuyuyu.online/mailbox) · [项目 Projects](https://xianyuyuyu.online/projects/) · [关于](https://xianyuyuyu.online/about)
 
-需要 Node.js 22 或更高版本（CI 使用 Node.js 22）。在仓库根目录执行：
+## 本地运行
 
-```bash
+需要 Node.js 22 或更高版本。在 `main` 的仓库根目录运行：
+
+```shell
 npm ci
+node -e "require('node:fs').mkdirSync('docs/content/articles', { recursive: true })"
 npm run dev
 ```
 
-打开终端输出的地址（当前配置为 `http://127.0.0.1:5184`）。首次没有锁文件时才使用 `npm install`。
+开发地址为 `http://127.0.0.1:5184`。干净检出的 `main` 只有网站源码，先创建文章目录可避免 VitePress 读取目录时出错。需要预览真实文章时，从 `diary-content` 取出 `diary-content/content/articles/` 下的 Markdown，按原分类放入本地 `docs/content/articles/`。文章引用的本地图片也按原相对路径放入 `docs/public/`。
 
-```bash
-npm run build     # 构建并检查内部死链
-npm run preview   # 预览构建产物，默认 4173 端口
+```shell
+npm run build
+npm run preview
 ```
 
-## 从哪里开始修改
+构建产物在 `docs/.vitepress/dist/`，预览默认使用 `http://127.0.0.1:4173`。
 
-| 需求 | 文件 |
+## 写作与发布
+
+| 分支 | 职责 |
 | --- | --- |
-| 站名、描述、导航、GitHub 地址 | `docs/.vitepress/config.js` |
-| 首页入口 | `docs/.vitepress/theme/components/BlogHome.vue` |
-| 首页静态三维场景 | `docs/.vitepress/theme/components/StaticWritingRoom.vue` |
-| 最终打字机模型 | `docs/public/models/typewriter-cream.glb` |
-| 内页翻飞纸页动画 | `docs/.vitepress/theme/components/FlyingPapers.vue` |
-| 手稿主题配色与字体 | `docs/.vitepress/theme/manuscript.css` |
-| 配色、字体、响应式样式 | `docs/.vitepress/theme/style.css` |
-| 关于自己 | `docs/about.md` |
-| 新增 Diary 文章 | `docs/content/articles/<分类>/<slug>.md` |
-| Projects 分类与收录项目 | `docs/.vitepress/theme/projectFields.js` |
+| `main` | 网站源码、依赖锁文件和 GitHub Actions 工作流。 |
+| `diary-content` | Pages CMS 配置、手记正文和关联图片。 |
 
-## 发布一篇 Diary 手记
+1. 打开 [Pages CMS](https://app.pagescms.org/)，选择此仓库的 `diary-content` 分支。新建文章时填写标题、日期和网址名，先以草稿保存。
+2. 导入 Notion 笔记时，可以把导出的 Markdown 正文粘到 `Source`。保留每个 `python`、`java` 或 `mermaid` 代码块各自的围栏。正文直接从标题或段落开始。博客也支持表格、数学公式和本地搜索。
+3. 准备上线时，将文章设为「待发布或已发布」并保存。先点「检查构建」，在 [GitHub Actions](https://github.com/yuyuxianxian74-debug/blog/actions/workflows/deploy-ecs-diary.yml) 确认成功，再点「发布到博客」。后者会部署全部符合发布条件的文章。新增文章地址为 `/mailbox/<分类>/<slug>`。
 
-在电脑上可运行 `npm run diary`，打开 `http://127.0.0.1:5186/` 使用本地写作台。支持草稿、插图、Markdown 预览和生成部署包。配置 GitHub 发布后可从这里直接发文。详见[电脑写作台](project-docs/DIARY_STUDIO.md)。
+也可通过 Git 将 Markdown 加入 `diary-content/content/articles/<分类>/`。沿用[文章模板](project-docs/templates/diary-article.md)的字段，确保 `slug` 与文件名一致，`category` 与分类目录一致。文章需要 `status: published` 且 `draft` 未设为 `true` 才会进入站点。
 
-1. 复制[手记模板](project-docs/templates/diary-article.md)到 `docs/content/articles/<分类>/`，按需创建分类文件夹。技术手记用 `technical-notes`，开发日志用 `development-journal`，思考与复盘用 `reflections`，生活碎片用 `life-moments`。
-2. 将文件命名为 `<slug>.md`，例如 `first-api-test.md`。文件头的 `slug` 填文件名去掉扩展名，使用小写英文字母、数字和短横线。`category` 填所在分类文件夹名，`title` 填文章标题，`date` 按 `'YYYY-MM-DD'` 填实际发布日期。填写摘要和标签后，在文件头下方写正文。阅读时间默认自动估算，也可添加 `readingTime: 5 分钟`。如需记录关联项目，可填 `projects: [sky-take-out]`，这里使用项目的 slug。
-3. 写作期间保留 `status: draft`。准备公开时改为 `status: published` 并保存。草稿从发布构建中排除，已发布文章自动进入分类列表，并按日期倒序排列。
-4. 执行 `npm run build` 和 `npm run preview`。从 Mailbox 打开对应分类，核对信纸上的数量、列表摘要和正文。文章地址为 `/mailbox/<分类>/<slug>`。确认后按下方「更新博客」部署。
+### 稳定版本和部署
 
-首页打字机提供 Diary 和 Projects 两个入口。Projects 索引按每个分类的 `projects` 数组显示收录数量，添加作品后会随下次构建更新。
+[发布工作流](.github/workflows/deploy-ecs-diary.yml) 从 `main` 运行，按 `BLOG_SOURCE_SHA` 检出已验收的网站源码，再取 `diary-content` 的文章和图片进行构建。正式发布会将构建产物传到 ECS。日常发文沿用当前稳定 SHA，网站改版时在新代码通过验收后更新该值，再执行构建检查和发布。
 
-动画实验入口为 `/typewriter-demo/index.html`，说明见 [演示说明](project-docs/TYPEWRITER_DEMO.md)。建模脚本、Blender 源文件、纹理和验证记录集中保存在 `typewriter_cream_v5_package/`，网页共用 `docs/public/models/typewriter-cream.glb`。
+## 代码入口
 
-文章列表、文章正文和关于页通过共享布局添加小型打字机页眉，以及宽屏页边的纸张、回形针与墨迹装饰。装饰不响应点击，窄屏隐藏页边装饰，减少动态效果时停用动画。
-
-全站字体由 `manuscript.css` 的 `--blog-font-manuscript` 统一配置：英文优先使用 Courier New，中文回退到宋体；导航、搜索、文章和表单保持同一手稿风格。代码采用对应的等宽字体栈。这是相似风格的系统字体组合。
-
-## 项目文档
-
-- [项目规范](project-docs/PROJECT_SPEC.md)
-- [项目约束](project-docs/CONSTRAINTS.md)
-- [项目结构速览](project-docs/STRUCTURE.md)
-- [部署说明](project-docs/DEPLOYMENT.md)
-- Trae 项目规则：`.trae/rules/project_rules.md`
-
-## 部署
-
-博客采用三个仓库分工：
-
-| 仓库 | 用途 |
+| 内容 | 位置 |
 | --- | --- |
-| [blog](https://github.com/yuyuxianxian74-debug/blog) | 保存博客源代码和 Markdown 内容。 |
-| [blog_pages](https://github.com/yuyuxianxian74-debug/blog_pages) | 保存构建后的静态文件，供 GitHub Pages 发布。 |
-| [blog_images](https://github.com/yuyuxianxian74-debug/blog_images) | 图床，存放需要通过链接引用的图片。 |
+| 站名、导航、文章路由和 Markdown 渲染 | [VitePress 配置](docs/.vitepress/config.js) |
+| 首页和打字机场景 | [首页入口](docs/index.md)、[场景组件](docs/.vitepress/theme/components/StaticWritingRoom.vue) |
+| 手记列表和信纸正文 | [Mailbox](docs/mailbox.md)、[正文布局](docs/.vitepress/theme/components/LetterArticle.vue) |
+| Mermaid 图表 | [MermaidDiagram.vue](docs/.vitepress/theme/components/MermaidDiagram.vue) |
+| 项目和关于页 | [项目索引](docs/projects/index.md)、[关于页](docs/about.md) |
+| 打字机演示和素材 | [演示说明](project-docs/TYPEWRITER_DEMO.md)、[页面资源](docs/public/models/) |
 
-线上地址：[xianyu 的博客](https://yuyuxianxian74-debug.github.io/blog_pages/)。发布仓库的 Pages 设置为 **Deploy from a branch → main → /(root)**。
-
-### 更新博客
-
-1. 在源码仓库中修改文章或页面，并检查内容。
-2. 在 PowerShell 中从源码仓库根目录执行以下命令，按发布地址的子路径构建：
-
-   ```powershell
-   $env:SITE_BASE = '/blog_pages/'
-   npm run build
-   Remove-Item Env:SITE_BASE
-   ```
-
-3. 将 `docs/.vitepress/dist/` **内部内容**同步到本地 `blog_pages` 仓库根目录，保留根目录的 `.nojekyll` 文件。更新时检查并清理不再属于网站的旧构建文件，避免误删仓库中其他内容。
-4. 分别检查、提交并推送 `blog` 和 `blog_pages` 的更改。在 `blog_pages` 的 Actions 页面确认部署成功，再访问线上地址检查效果。
-
-目前源码仓库已有的 GitHub Actions 工作流是向源码仓库自身部署的方案，**不会自动将构建产物同步到 `blog_pages`**。图床是可选的：项目本身使用的静态资源也可以随网站一起发布。
+历史 GitHub Pages 方案保留在 [旧部署文档](project-docs/DEPLOYMENT.md) 中。当前线上发布以本页所述的 ECS 工作流为准。
 
