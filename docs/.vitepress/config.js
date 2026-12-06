@@ -5,11 +5,24 @@ import { isPublishedArticle } from './theme/articleVisibility.js'
 
 // configure-pages supplies the actual base path in CI, including custom domains.
 const base = process.env.SITE_BASE || '/'
+const markdownOptions = {
+  math: true,
+  config(md) {
+    const fence = md.renderer.rules.fence
+    md.renderer.rules.fence = (tokens, index, options, env, renderer) => {
+      const token = tokens[index]
+      if (token.info.trim() === 'mermaid') {
+        return `<MermaidDiagram encoded-source="${encodeURIComponent(token.content)}" />\n`
+      }
+      return fence(tokens, index, options, env, renderer)
+    }
+  }
+}
 
 // Exclude unpublished sources from page output as well as article lists/search.
 const docsRoot = fileURLToPath(new URL('../', import.meta.url))
 const articleRoot = fileURLToPath(new URL('../content/articles/', import.meta.url))
-const markdown = await createMarkdownRenderer(docsRoot, {}, base)
+const markdown = await createMarkdownRenderer(docsRoot, markdownOptions, base)
 const unpublished = readdirSync(articleRoot, { recursive: true })
   .filter(file => file.endsWith('.md'))
   .map(file => 'content/articles/' + file.replaceAll('\\', '/'))
@@ -30,6 +43,7 @@ export default defineConfig({
   description: '记录代码、学习，以及慢慢想明白的事情。',
   base,
   cleanUrls: true,
+  markdown: markdownOptions,
   // Building while previewing must not watch copied files in the output folder.
   vite: {
     server: { watch: { ignored:['**/.vitepress/dist/**','**/.vitepress/.temp/**','**/.vitepress/cache/**'] } },

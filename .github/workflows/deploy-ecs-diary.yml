@@ -103,8 +103,20 @@ jobs:
             const relativePath = 'content/articles/' + category + '/' + slug + '.md'
             const path = resolve('docs', relativePath)
             const env = { path, relativePath }
-            const html = renderer.render(readFileSync(source, 'utf8'), env)
+            const markdown = readFileSync(source, 'utf8')
+            const html = renderer.render(markdown, env)
             const metadata = env.frontmatter ?? {}
+            if (file === entry || (metadata.status === 'published' && !metadata.draft)) {
+              const body = markdown.replace(/^\uFEFF?---\r?\n[\s\S]*?^---[ \t]*\r?\n/m, '')
+              const lines = body.trimEnd().split(/\r?\n/)
+              const first = lines.findIndex(line => line.trim())
+              if (first !== -1 && /^\x60{3}markdown\s*$/i.test(lines[first]) &&
+                  /^\x60{3}\s*$/.test(lines.at(-1)) &&
+                  lines.slice(first + 1, -1).some(line => /^\x60{3}(?:mermaid|python|java)\s*$/i.test(line))) {
+                const line = markdown.slice(0, markdown.length - body.length).split(/\r?\n/).length + first
+                throw new Error(`${file}:${line} Markdown is wrapped in an outer markdown fence. Remove the first and last fences in Pages CMS Source mode.`)
+              }
+            }
             if (metadata.status !== 'published' || metadata.draft) {
               rmSync(path, { force: true })
               continue
