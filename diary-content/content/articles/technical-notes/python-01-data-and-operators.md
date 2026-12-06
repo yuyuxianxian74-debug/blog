@@ -6,7 +6,6 @@ category: technical-notes
 status: published
 excerpt: 从变量绑定到短路机制，深入理解 Python 数据存储与运算的核心原理
 ---
-```markdown
 # Python 学习笔记 01｜数据存储与运算 · Grill Me
 
 学习日期：2026年12月3日
@@ -737,4 +736,3 @@ flowchart TD
 
 > 学习原则：查漏补缺不等于穷尽所有细节。先理解常见场景和实际应用，边界知识按需复习。下次从算术运算简要复习后继续类型转换。
 >
-```
