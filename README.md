@@ -40,7 +40,7 @@ npm run preview
 
 [发布工作流](.github/workflows/deploy-ecs-diary.yml) 从 `main` 运行，按 `BLOG_SOURCE_SHA` 检出已验收的网站源码，再取 `diary-content` 的文章和图片进行构建。正式发布会将构建产物传到 ECS。日常发文沿用当前稳定 SHA，网站改版时在新代码通过验收后更新该值，再执行构建检查和发布。
 
-网站开发、PR 检查和人工验收见 [分支管理与验收](project-docs/BRANCH_WORKFLOW.md)。
+网站开发和人工验收见 [分支管理与验收](project-docs/BRANCH_WORKFLOW.md)。
 
 ## 代码入口
 
