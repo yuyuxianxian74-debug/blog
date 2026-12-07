@@ -52,6 +52,3 @@ npm run preview
 | Mermaid 图表 | [MermaidDiagram.vue](docs/.vitepress/theme/components/MermaidDiagram.vue) |
 | 项目和关于页 | [项目索引](docs/projects/index.md)、[关于页](docs/about.md) |
 | 打字机演示和素材 | [演示说明](project-docs/TYPEWRITER_DEMO.md)、[页面资源](docs/public/models/) |
-
-历史 GitHub Pages 方案保留在 [旧部署文档](project-docs/DEPLOYMENT.md) 中。当前线上发布以本页所述的 ECS 工作流为准。
-

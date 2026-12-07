@@ -2,7 +2,7 @@
 
 ```text
 blog_demo/
-├── .github/workflows/deploy.yml   # 构建并部署到 GitHub Pages
+├── .github/workflows/deploy-ecs-diary.yml # 构建并发布到 ECS
 ├── .trae/rules/project_rules.md   # Trae 始终生效的项目规则
 ├── docs/                         # 公开站点内容根目录
 │   ├── .vitepress/
@@ -48,9 +48,8 @@ blog_demo/
 
 `docs/posts/*.md` → `posts.data.js` → 首页最新文章 / 分类列表。
 
-Markdown 正文 → VitePress 路由与静态 HTML → `docs/.vitepress/dist/` → Pages artifact → GitHub Pages。
+Markdown 正文 → VitePress 路由与静态 HTML → `docs/.vitepress/dist/` → ECS 上的 Nginx。
 
 新增页面直接添加 Markdown；新增文章必须放入 `docs/posts/`。站点内容外的维护文档统一放在 `project-docs/`，避免被编译成博客页面。
 
 `node_modules/`、`.vitepress/cache/`、`.vitepress/dist/` 都是生成目录，不手动编辑、不提交。
-
