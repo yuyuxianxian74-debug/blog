@@ -916,11 +916,15 @@ onUnmounted(() => {
     <BeijingClock class="room-clock" />
     <div class="static-room-copy">
       <p class="room-edition">A PERSONAL ARCHIVE / VOL. 01</p>
-      <h1 id="diary-title"><a :href="withBase(currentSection.target)" :aria-disabled="leaving" @click="openDiary" @contextmenu="$event.pointerType === 'touch' && $event.preventDefault()">{{ currentSection.title }}</a></h1>
+      <h1 id="diary-title">
+        <a :href="withBase(currentSection.target)" :aria-disabled="leaving" @click="openDiary" @contextmenu="$event.pointerType === 'touch' && $event.preventDefault()">
+          <span :class="{ 'projects-title': section === 'projects' }">{{ currentSection.title }}</span>
+        </a>
+      </h1>
       <div class="room-switch" role="group" aria-label="首页内容切换">
-        <button type="button" :aria-pressed="section === 'diary'" :disabled="leaving" @click="section = 'diary'">DIARY</button>
+        <button type="button" :aria-pressed="section === 'diary'" :disabled="leaving" @click="section = 'diary'"><span>DIARY</span></button>
         <span aria-hidden="true">&amp;</span>
-        <button type="button" :aria-pressed="section === 'projects'" :disabled="leaving" @click="section = 'projects'">PROJECTS</button>
+        <button type="button" :aria-pressed="section === 'projects'" :disabled="leaving" @click="section = 'projects'"><span>PROJECTS</span></button>
       </div>
     </div>
     <div ref="host" class="static-model" :class="{ 'is-model-ready': status === 'ready' }" :style="posterStyle" :data-feed-phase="feedPhase">
@@ -983,7 +987,18 @@ onUnmounted(() => {
 .room-clock :deep(span) { color: var(--hero-muted, #b1a99b); }
 .room-edition { font-size: 10px; letter-spacing: .2em; color: var(--hero-muted, #b1a99b); }
 .static-room-copy h1 { font: 400 clamp(46px, 7vw, 90px)/1.1 var(--blog-font-manuscript); letter-spacing: -.04em; margin: 20px 0 14px; }
-.static-room-copy h1 a { color: inherit; text-decoration: none; }
+.static-room-copy h1 { container-type: inline-size; }
+.static-room-copy h1 a {
+  display: inline-block;
+  vertical-align: top;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  color: inherit;
+  text-decoration: none;
+}
+.static-room-copy h1 a span { display: block; }
+/* MY PROJECTS occupies about 6.16em. Allow wrapping at large accessibility sizes. */
+.projects-title { font-size: clamp(.8em, 16cqi, 1em); }
 .room-switch { display:flex; justify-content:center; align-items:baseline; gap:12px; font:12px var(--blog-font-manuscript); letter-spacing:.09em; color:var(--hero-muted, #aaa294); }
 .room-switch button { padding:3px 0; border:0; border-bottom:1px solid transparent; background:none; color:inherit; font:inherit; letter-spacing:inherit; cursor:pointer; transition:color .2s, border-color .2s; }
 @media (hover:hover) and (pointer:fine) {
@@ -992,15 +1007,16 @@ onUnmounted(() => {
 @media (pointer:coarse) {
   .room-switch button { min-width:44px; min-height:44px; }
 }
+/* Keep the label and its underline at full width during touch feedback. */
+.room-switch button[data-touch-pressed] { scale: none; }
 @media (any-pointer:coarse) and (prefers-reduced-motion:no-preference) {
   .room-switch button {
     transition:color .2s, border-color .2s,
-      opacity var(--blog-press-duration) var(--blog-interaction-easing),
-      scale var(--blog-press-duration) var(--blog-interaction-easing);
+      opacity var(--blog-press-duration) var(--blog-interaction-easing);
   }
 }
 .room-switch button:focus-visible { color:var(--hero-ink, #e5ddce); }
-.room-switch button[aria-pressed='true'] { color:var(--hero-ink, #e5ddce); border-bottom-color:currentColor; }
+.room-switch button[aria-pressed='true'] { color:var(--hero-ink, #e5ddce); }
 .room-switch button:focus-visible { outline:1px solid currentColor; outline-offset:4px; }
 .static-model { position: relative; width: min(100%, 900px); height: clamp(300px, 42vw, 490px); margin: -5px auto clamp(46px, 7vw, 108px); }
 .model-poster {

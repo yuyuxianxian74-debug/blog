@@ -1,0 +1,69 @@
+/* Keep the hit area on the control, even when only its label gets the line. */
+:is(
+  .static-room-copy h1 a, .room-switch button, .room-colophon a,
+  .VPNavBarMenuLink, .VPNavScreenMenuLink, .desk-return, .mailbox-return,
+  .archive-return a, .archive-sheet, .field-entry, .project-field-masthead a,
+  .project-source, .field-archive .archive-empty a, .about-index a
+) {
+  --line-control: 1;
+  --line-scale: 0 .75;
+  --line-speed: 200ms;
+
+  /* Touch has no hover. The existing touch handler clears this on scroll/cancel. */
+  &[data-touch-pressed] {
+    --line-scale: 1 .75;
+    --line-speed: 250ms;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not([data-line-state], :disabled, [aria-disabled="true"]) {
+      --line-scale: 1 .75;
+      --line-speed: 250ms;
+    }
+  }
+
+  &:focus-visible {
+    --line-scale: 1 .75;
+  }
+
+  &:is(:active, [data-line-state="press"]):not(:disabled, [data-touch-pressed]) {
+    --line-scale: 1.1 1;
+    --line-speed: 100ms;
+  }
+}
+
+:is(
+  .static-room-copy h1 a, .room-switch button > span, .room-colophon a,
+  .VPNavBarMenuLink > span, .VPNavScreenMenuLink > span, .desk-return, .mailbox-return,
+  .archive-return a, .archive-sheet .letter-read, .field-label, .project-field-masthead a,
+  .project-source, .field-archive .archive-empty a, .about-index a > span:last-child
+) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    pointer-events: none;
+    inset-inline: var(--line-inset, 0);
+    top: calc(50% + .3em + 6px);
+    height: 2px;
+    border-radius: 2px;
+    background: rgb(255 255 255 / 90%);
+    box-shadow: 0 1px 2px rgb(70 45 20 / 28%);
+    scale: var(--line-scale);
+    transform-origin: center;
+    transition: scale var(--line-speed) ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &::after { transition: none; }
+  }
+}
+
+.desk-return { --line-inset: 16px; }
+
+/* Anchor to the last line of the title, including when text zoom forces a wrap. */
+#diary-title a::after {
+  top: auto;
+  bottom: calc(.25em - 8px);
+}

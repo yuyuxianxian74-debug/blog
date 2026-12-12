@@ -110,13 +110,13 @@ defineEmits(['open'])
 @media (min-width: 640px) {
   .archive-sheet { padding-bottom: 48px; }
 }
-.archive-sheet .letter-read { transition: color .25s ease, border-color .25s ease; }
-.archive-sheet:focus-visible .letter-read { color: #443120; border-color: currentColor; }
+.archive-sheet .letter-read { border-bottom-color: transparent; transition: color .25s ease; }
+.archive-sheet:focus-visible .letter-read { color: #443120; }
 @media (hover: hover) and (pointer: fine) {
   .desk-letter.archive-sheet:hover {
     transform: translateY(-6px) rotate(calc(-1 * var(--tilt)));
   }
-  .archive-sheet:hover .letter-read { color: #443120; border-color: currentColor; }
+  .archive-sheet:hover .letter-read { color: #443120; }
   .archive-sheet:hover .brass-clip { --paperclip-highlight: 1; }
 }
 @media (max-width: 639px) {

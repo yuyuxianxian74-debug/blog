@@ -6,6 +6,7 @@ import LetterArticle from './components/LetterArticle.vue'
 import FloralMargins from './components/FloralMargins.vue'
 import BeijingClock from './components/BeijingClock.vue'
 import { bindMobilePanels } from './mobilePanels'
+import './navigation-line.css'
 
 const { page, isDark } = useData()
 function syncThemeSwitch() {
@@ -62,14 +63,40 @@ async function paperNavigate(url, { fromBlack = false } = {}) {
   }
 }
 provide('paperNavigate', paperNavigate)
+
+// A fast tap can end before :active paints. Keep the pulse independent of navigation.
+let lastControl
+let lineTimer
+function clearLine() {
+  window.clearTimeout(lineTimer)
+  if (!lastControl) return
+  lastControl.removeEventListener('pointerleave', clearLine)
+  delete lastControl.dataset.lineState
+  lastControl = undefined
+}
+function pulseLine(event) {
+  const control = event.target.closest?.('a, button')
+  if (!control || !event.detail || !getComputedStyle(control).getPropertyValue('--line-control')) return
+  clearLine()
+  lastControl = control
+  control.dataset.lineState = 'press'
+  lineTimer = window.setTimeout(() => {
+    if (event.pointerType === 'touch' || !control.matches(':hover')) return clearLine()
+    control.dataset.lineState = 'rest'
+    control.addEventListener('pointerleave', clearLine, { once: true })
+  }, 150)
+}
 let unbindMobilePanels
 onMounted(() => {
   unbindMobilePanels = bindMobilePanels()
+  document.addEventListener('click', pulseLine, true)
   document.addEventListener('room-tone-change', syncThemeSwitch)
   syncThemeSwitch()
 })
 onUnmounted(() => {
   unbindMobilePanels?.()
+  document.removeEventListener('click', pulseLine, true)
+  clearLine()
   document.removeEventListener('room-tone-change', syncThemeSwitch)
   mounted = false
   for (const [timer, resolve] of delays) { window.clearTimeout(timer); resolve() }
