@@ -29,7 +29,7 @@ import EngineeringBackground from './EngineeringBackground.vue'
             <p class="field-description">{{ field.description }}</p>
           </div>
           <div class="field-illustration"><ProjectIndexDiagram :field="field.slug" /></div>
-          <a class="field-entry" :href="withBase(`/projects/${field.slug}`)" :aria-label="`Explore ${field.title} / ${field.name}`">Explore Field <span class="field-arrow" aria-hidden="true">↗</span></a>
+          <a class="field-entry" :href="withBase(`/projects/${field.slug}`)" :aria-label="`Explore ${field.title} / ${field.name}`"><span class="field-label">Explore Field</span> <span class="field-arrow" aria-hidden="true">↗</span></a>
         </li>
       </ol>
       <div class="index-colophon"><span>WHISPER MAILBOX</span><span>PROCESS INTO PRACTICE.</span></div>
