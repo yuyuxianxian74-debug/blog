@@ -1,0 +1,17 @@
+/* Keep the small printed labels while extending the touch area into free space. */
+@media (any-pointer: coarse), (max-width: 639px) {
+  :is(.room-colophon, .archive-return, .project-field-masthead, .field-archive .archive-empty,
+      .article-trail, .adjacent-letters) a,
+  .project-source, .desk-return, .mailbox-return {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    min-width: 44px;
+  }
+  .room-colophon a, .archive-return a, .project-field-masthead a {
+    margin-block: -10px;
+  }
+  .article-trail a { padding-inline: 4px; }
+  .adjacent-letters a { max-width: 100%; overflow-wrap: anywhere; }
+  .field-archive .project-source { gap: 4px; }
+}
