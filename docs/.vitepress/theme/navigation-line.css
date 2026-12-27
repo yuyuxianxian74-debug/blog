@@ -1,9 +1,9 @@
 /* Keep the hit area on the control, even when only its label gets the line. */
 :is(
   .room-switch button, .room-colophon a,
-  .VPNavBarMenuLink, .VPNavScreenMenuLink, .desk-return, .mailbox-return,
+  .VPNavBarMenuLink, .VPNavScreenMenuLink, .mailbox-return,
   .archive-return a, .archive-sheet, .field-entry, .project-field-masthead a,
-  .project-source, .field-archive .archive-empty a, .about-index a
+  .project-source, .field-archive .archive-empty a
 ) {
   --line-control: 1;
   --line-scale: 0 .75;
@@ -34,9 +34,9 @@
 
 :is(
   .room-switch button > span, .room-colophon a,
-  .VPNavBarMenuLink > span, .VPNavScreenMenuLink > span, .desk-return, .mailbox-return,
+  .VPNavBarMenuLink > span, .VPNavScreenMenuLink > span, .mailbox-return,
   .archive-return a, .archive-sheet .letter-read, .field-label, .project-field-masthead a,
-  .project-source, .field-archive .archive-empty a, .about-index a > span:last-child
+  .project-source, .field-archive .archive-empty a
 ) {
   position: relative;
 
@@ -44,7 +44,7 @@
     content: '';
     position: absolute;
     pointer-events: none;
-    inset-inline: var(--line-inset, 0);
+    inset-inline: 0;
     top: calc(50% + .3em + 6px);
     height: 2px;
     border-radius: 2px;
@@ -60,7 +60,9 @@
   }
 }
 
-.desk-return { --line-inset: 16px; }
+html:has(.about-archive) :is(.VPNavBarMenuLink > span, .VPNavScreenMenuLink > span)::after {
+  content: none;
+}
 
 /* A fine ink edge keeps the white line visible against the cream wall. */
 html[data-hero-tone="light"] .room-switch button {

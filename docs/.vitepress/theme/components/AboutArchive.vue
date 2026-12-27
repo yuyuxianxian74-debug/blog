@@ -208,9 +208,6 @@ h3 { margin:0; font:600 25px/1.35 var(--about-serif); }
 .contact-links { list-style:none; margin:0; padding:0; border-top:1px solid var(--about-rule); }
 .contact-links li { border-bottom:1px solid var(--about-rule); display:flex; justify-content:space-between; align-items:center; gap:16px; min-height:56px; padding:14px 0; font-size:17px; }
 .contact-links a { display:flex; align-items:center; justify-content:space-between; width:100%; color:inherit; text-decoration:none; }
-@media (hover:hover) and (pointer:fine) {
-  .contact-links a:hover>span:first-child { text-decoration:underline; text-underline-offset:5px; text-decoration-thickness:1px; }
-}
 .contact-links small { color:var(--about-muted); font:10px/1.8 var(--blog-font-manuscript); }
 .contact-links a small { display:block; margin-top:3px; }
 .contact-envelope { width:min(100%, 280px); justify-self:end; color:var(--about-muted); transform:rotate(-5deg); pointer-events:none; }
