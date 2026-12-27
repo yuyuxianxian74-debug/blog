@@ -31,6 +31,7 @@ export function bindMobilePanels() {
     }
 
     const nextSearch = document.querySelector(searchSelector)
+    if (nextSearch !== search) document.dispatchEvent(new Event('blog-search-change'))
     if (nextSearch === search) return
     search = nextSearch
     if (search) {

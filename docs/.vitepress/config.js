@@ -85,7 +85,11 @@ export default defineConfig({
     socialLinks: [{ icon: 'github', link: 'https://github.com/yuyuxianxian74-debug' }],
     search: { provider: 'local', options: { locales: { root: { translations: {
       button: { buttonText: '搜索文章', buttonAriaLabel: '搜索文章' },
-      modal: { noResultsText: '没有找到相关内容', resetButtonTitle: '清空搜索', footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' } }
+      modal: {
+        backButtonTitle: '关闭搜索', displayDetails: '切换内容摘要',
+        noResultsText: '试试更短的关键词，未找到', resetButtonTitle: '清空搜索',
+        footer: { selectText: '选择', navigateText: '切换', closeText: '关闭' }
+      }
     } } } } },
     outline: { label: '本页目录', level: [2, 3] },
     docFooter: { prev: '上一篇', next: '下一篇' },

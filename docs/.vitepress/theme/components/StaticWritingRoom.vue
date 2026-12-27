@@ -4,6 +4,7 @@ import { withBase } from 'vitepress'
 import { createPaperMaterial } from '../paperBurn.js'
 import { createPaperTextures } from '../paperText.js'
 import BeijingClock from './BeijingClock.vue'
+import VPNavBarSearch from 'vitepress/dist/client/theme-default/components/VPNavBarSearch.vue'
 
 const host = ref(null)
 const status = ref('loading')
@@ -146,6 +147,7 @@ onMounted(async () => {
       window.clearTimeout(departureTimer)
       motionPreference?.removeEventListener('change', onMotionChange)
       if (onVisibilityChange) document.removeEventListener('visibilitychange', onVisibilityChange)
+      document.removeEventListener('blog-search-change', syncSearch)
       disposeObjects(scene, manuscriptTextures)
       scene.clear()
       sun.shadow.dispose()
@@ -547,6 +549,13 @@ onMounted(async () => {
     const carriageTravel = Math.min(carriage?.userData.recommendedTravelMeters || .035, .035)
     let elapsed = 0
     let previousTime = 0
+    const coarsePointer = matchMedia('(pointer: coarse)')
+    let searchOpen = !!document.querySelector('.VPLocalSearchBox')
+    function syncSearch() {
+      searchOpen = !!document.querySelector('.VPLocalSearchBox')
+      syncFrame()
+    }
+    document.addEventListener('blog-search-change', syncSearch)
     let lastProgress = -1
     let releaseStarted = false
     let sheetNumber = 0
@@ -586,7 +595,8 @@ onMounted(async () => {
     let minimumOffset = 0
     let maximumOffset = 0
     function canAnimate() {
-      return !disposed && !motionPreference.matches && !document.hidden && (sceneVisible || leaving.value)
+      return !disposed && !motionPreference.matches && !document.hidden &&
+        (leaving.value || (sceneVisible && !searchOpen))
     }
 
     function syncFrame() {
@@ -788,7 +798,13 @@ onMounted(async () => {
     function tick(time) {
       frame = 0
       if (!canAnimate()) return
-      const delta = previousTime ? time - previousTime : 0
+      // Throttle continuous rendering only. Keep departure at native refresh.
+      const interval = 1000 / (coarsePointer.matches ? 30 : 60)
+      if (!leaving.value && previousTime && time - previousTime < interval - 1) {
+        syncFrame()
+        return
+      }
+      const delta = previousTime ? Math.min(time - previousTime, 100) : 0
       previousTime = time
       driftDust(Math.min(delta / 1000, .05))
       if (burnTime >= 0) {
@@ -914,6 +930,7 @@ onUnmounted(() => {
   <section class="static-writing-room vp-raw" :class="{ 'is-leaving': leaving }" :aria-busy="leaving" aria-labelledby="diary-title">
     <div class="window-glow" aria-hidden="true" />
     <BeijingClock class="room-clock" />
+    <VPNavBarSearch v-if="!leaving" class="room-search" />
     <div class="static-room-copy">
       <p class="room-edition">A PERSONAL ARCHIVE / VOL. 01</p>
       <h1 id="diary-title">
@@ -985,6 +1002,24 @@ onUnmounted(() => {
 .static-room-copy { position: relative; z-index: 2; text-align: center; padding: 0 20px; }
 .room-clock { position: absolute; top: 20px; right: clamp(20px, 5vw, 64px); z-index: 3; padding: 0; color: var(--hero-ink, #e5ddce); pointer-events: none; }
 .room-clock :deep(span) { color: var(--hero-muted, #b1a99b); }
+.room-search.VPNavBarSearch {
+  position: absolute;
+  z-index: 4;
+  top: 6px;
+  left: clamp(8px, 4vw, 52px);
+  padding: 0;
+}
+.room-search :deep(.DocSearch-Button) {
+  min-width: 44px;
+  min-height: 44px;
+  color: var(--hero-ink, #e5ddce);
+  background: transparent;
+}
+.room-search :deep(.DocSearch-Search-Icon) { color: inherit; }
+.room-search :deep(.DocSearch-Button:focus-visible) { outline: 2px solid currentColor; }
+@media (max-width: 380px) {
+  .room-clock :deep(span) { display: none; }
+}
 .room-edition { font-size: 10px; letter-spacing: .2em; color: var(--hero-muted, #b1a99b); }
 .static-room-copy h1 { font: 400 clamp(46px, 7vw, 90px)/1.1 var(--blog-font-manuscript); letter-spacing: -.04em; margin: 20px 0 14px; }
 .static-room-copy h1 { container-type: inline-size; }

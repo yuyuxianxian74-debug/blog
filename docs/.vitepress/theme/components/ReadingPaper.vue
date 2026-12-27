@@ -2,15 +2,22 @@
 import paperGrain from '../assets/reading-paper-fibres.svg'
 import deckleMask from '../assets/reading-deckle-mask.svg'
 import { useData } from 'vitepress'
+import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { bindLetterScroll } from '../letterScroll.js'
+import ReadingTools from './ReadingTools.vue'
 
 const { theme } = useData()
-defineProps({ post: { type:Object, required:true } })
+const props = defineProps({ post: { type:Object, required:true } })
+const paper = ref(null)
+let unbind
+onMounted(() => { unbind = bindLetterScroll(paper.value, props.post.url) })
+onBeforeUnmount(() => unbind?.())
 const readingTexture = `url("${paperGrain}")`
 </script>
 
 <template>
       <div class="reading-sheet" :style="{ '--reading-texture': readingTexture, '--deckle-mask': `url('${deckleMask}')` }">
-      <article class="letter vintage-letter">
+      <article ref="paper" tabindex="-1" class="letter vintage-letter">
         <slot name="navigation" />
         <div class="correspondence-head">
           <span>LETTER NO. {{ String(post.letterNumber).padStart(3, '0') }}</span>
@@ -33,6 +40,7 @@ const readingTexture = `url("${paperGrain}")`
         </footer>
       </article>
       </div>
+      <ReadingTools v-if="paper" :paper="paper" />
 </template>
 
 <style scoped>

@@ -567,8 +567,36 @@ a:focus-visible,button:focus-visible {
     padding-top:30px
   }
 }
+/* The writing room has no article outline. Keep its search and clock exposed. */
+.Layout:has(.static-writing-room) > .VPLocalNav {
+  display: none;
+}
+.VPLocalSearchBox .search-input::-webkit-search-cancel-button {
+  display: none;
+}
+.VPLocalSearchBox .no-results {
+  overflow-wrap: anywhere;
+}
+.VPLocalSearchBox .search-actions button:focus-visible {
+  outline: 2px solid var(--vp-c-brand-1);
+  outline-offset: -3px;
+}
+@media (max-width: 767px), (pointer: coarse) {
+  .VPLocalSearchBox .search-actions button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .VPLocalSearchBox .search-input {
+    min-width: 0;
+    font-size: 16px;
+  }
+}
 @media (max-width: 767px) {
   .VPLocalSearchBox.VPLocalSearchBox > .shell {
     height: var(--blog-search-viewport, 100dvh);
+  }
+  .VPLocalSearchBox .results {
+    overscroll-behavior: contain;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 }

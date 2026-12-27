@@ -3,6 +3,7 @@ import Layout from './Layout.vue'
 import MermaidDiagram from './components/MermaidDiagram.vue'
 import './style.css'
 import './manuscript.css'
+import './touch-targets.css'
 
 export default {
   extends: DefaultTheme,
