@@ -115,10 +115,10 @@
   }
 }
 /* Initial layout must use the resolved palette, without transitions from fallback colours. */
-:root:is(:not([data-room-ready]), [data-room-switching]),
-:root:is(:not([data-room-ready]), [data-room-switching]) *,
-:root:is(:not([data-room-ready]), [data-room-switching]) *::before,
-:root:is(:not([data-room-ready]), [data-room-switching]) *::after { transition: none !important; }
+:root:not([data-room-ready]),
+:root:not([data-room-ready]) *,
+:root:not([data-room-ready]) *::before,
+:root:not([data-room-ready]) *::after { transition: none !important; }
 @media (prefers-reduced-motion: reduce) { :root { transition: none; } }
 
 .room-demo .paper-wrap .paper {

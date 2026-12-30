@@ -49,12 +49,12 @@ async function check() {
   const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL || undefined })
   try {
     const desktop = await browser.newPage({ viewport: { width: 1366, height: 800 } })
-    await desktop.addInitScript(() => sessionStorage.setItem('blog-room-appearance', 'dark'))
+    await desktop.clock.setFixedTime(new Date('2026-01-01T22:00:00+08:00'))
     await desktop.goto(url)
     await checkLines(desktop, false)
     await desktop.close()
     const page = await browser.newPage({ isMobile: true, hasTouch: true, viewport: { width: 320, height: 800 } })
-    await page.addInitScript(() => sessionStorage.setItem('blog-room-appearance', 'light'))
+    await page.clock.setFixedTime(new Date('2026-01-01T12:00:00+08:00'))
     await page.goto(url)
     await checkLines(page, true)
 

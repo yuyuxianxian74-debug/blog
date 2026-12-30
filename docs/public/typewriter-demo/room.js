@@ -1,7 +1,4 @@
 const root = document.documentElement
-const appearanceKey = 'blog-room-appearance'
-let appearance
-try { appearance = sessionStorage.getItem(appearanceKey) } catch {}
 
 // Beijing-time colour stops interpolate continuously, including across midnight.
 const palette = [
@@ -33,8 +30,7 @@ const paletteClock = new Intl.DateTimeFormat('en-GB', {
 
 function sync(refreshHero = false) {
   const parts = paletteClock.format(new Date()).split(':').map(Number)
-  const hour = appearance === 'dark' ? 0 : appearance === 'light' ? 12
-    : parts[0] + parts[1] / 60 + parts[2] / 3600
+  const hour = parts[0] + parts[1] / 60 + parts[2] / 3600
   root.dataset.roomTime = hour < 6 || hour >= 20 ? 'night' : hour < 8.5 ? 'dawn' : hour < 16 ? 'day' : 'sunset'
   const upper = palette.findIndex(stop => stop[0] > hour)
   const end = upper < 0 ? palette.length - 1 : upper
@@ -65,21 +61,11 @@ function sync(refreshHero = false) {
   const tone = light ? 'light' : 'dark'
   if (root.dataset.roomTone !== tone) {
     root.dataset.roomTone = tone
+    root.classList.toggle('dark', !light)
     document.dispatchEvent(new Event('room-tone-change'))
   }
 }
 sync(true)
-let appearanceFrame
-document.addEventListener('room-toggle-appearance', () => {
-  appearance = root.dataset.roomTone === 'dark' ? 'light' : 'dark'
-  try { sessionStorage.setItem(appearanceKey, appearance) } catch {}
-  root.dataset.roomSwitching = ''
-  cancelAnimationFrame(appearanceFrame)
-  sync(true)
-  appearanceFrame = requestAnimationFrame(() => {
-    appearanceFrame = requestAnimationFrame(() => { delete root.dataset.roomSwitching })
-  })
-})
 // Resample when entering the homepage through client-side navigation.
 document.addEventListener('writing-room-enter', () => sync(true))
 // Apply the first palette without animating from the CSS fallback.
