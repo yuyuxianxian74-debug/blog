@@ -9,11 +9,10 @@ import { bindMobilePanels } from './mobilePanels'
 import './navigation-line.css'
 
 const { page, isDark } = useData()
-function syncThemeSwitch() {
+function syncRoomTone() {
   const tone = document.documentElement.dataset.roomTone
   if (tone) isDark.value = tone === 'dark'
 }
-provide('toggle-appearance', () => document.dispatchEvent(new Event('room-toggle-appearance')))
 const isLetter = computed(() => /^mailbox\/[^/]+\/[^/]+\.md$/.test(page.value.relativePath))
 const showNavClock = computed(() => {
   const path = page.value.relativePath
@@ -90,14 +89,14 @@ let unbindMobilePanels
 onMounted(() => {
   unbindMobilePanels = bindMobilePanels()
   document.addEventListener('click', pulseLine, true)
-  document.addEventListener('room-tone-change', syncThemeSwitch)
-  syncThemeSwitch()
+  document.addEventListener('room-tone-change', syncRoomTone)
+  syncRoomTone()
 })
 onUnmounted(() => {
   unbindMobilePanels?.()
   document.removeEventListener('click', pulseLine, true)
   clearLine()
-  document.removeEventListener('room-tone-change', syncThemeSwitch)
+  document.removeEventListener('room-tone-change', syncRoomTone)
   mounted = false
   for (const [timer, resolve] of delays) { window.clearTimeout(timer); resolve() }
   delays.clear()

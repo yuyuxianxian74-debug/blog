@@ -95,7 +95,7 @@
 }
 
 @media (any-pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  :is(.VPNavBarHamburger, .VPSwitch, .about-index a) {
+  :is(.VPNavBarHamburger, .about-index a) {
     transition: opacity var(--blog-press-duration) var(--blog-interaction-easing),
       scale var(--blog-press-duration) var(--blog-interaction-easing);
   }
@@ -104,7 +104,7 @@
     transition: border-color .25s, opacity var(--blog-press-duration) var(--blog-interaction-easing);
   }
 
-  :where(.VPNavBarHamburger, .VPSwitch, .room-switch button)[data-touch-pressed] {
+  :where(.VPNavBarHamburger, .room-switch button)[data-touch-pressed] {
     scale: .96;
   }
 }

@@ -43,6 +43,8 @@ export default defineConfig({
   description: '记录代码、学习，以及慢慢想明白的事情。',
   base,
   cleanUrls: true,
+  // The writing room sets the palette from Beijing time, including the first paint.
+  appearance: false,
   markdown: markdownOptions,
   // Building while previewing must not watch copied files in the output folder.
   vite: {
@@ -95,7 +97,6 @@ export default defineConfig({
     docFooter: { prev: '上一篇', next: '下一篇' },
     lastUpdated: { text: '最后更新于' },
     returnToTopLabel: '回到顶部',
-    darkModeSwitchLabel: '切换外观',
     sidebarMenuLabel: '菜单',
     footer: { message: '保持好奇，持续记录。', copyright: '© 2026 xianyu · Built with VitePress' }
   }

@@ -7,7 +7,8 @@ async function check(browser, width) {
   const mobile = width < 700
   const p = await browser.newPage({ viewport: {width,height:812}, isMobile:mobile, hasTouch:mobile })
   const errors = []
-  await p.addInitScript(tone=>sessionStorage.setItem('blog-room-appearance',tone),width===375?'dark':'light')
+  const night = width === 375
+  await p.clock.setFixedTime(new Date(night ? '2026-01-01T22:00:00+08:00' : '2026-01-01T12:00:00+08:00'))
   p.on('pageerror', e=>errors.push(e.message))
   p.setDefaultTimeout(10000)
   const shot = async name => {
@@ -20,6 +21,8 @@ async function check(browser, width) {
   }
   await goto('/mailbox/technical-notes/python-01-data-and-operators#_08-逻辑运算符')
   await p.waitForFunction(()=>document.querySelectorAll('.diagram-scroll svg').length===15)
+  assert.equal(await p.locator('html.dark').count(), night ? 1 : 0)
+  assert.equal(await p.locator('.diary-mermaid.is-dark').count(), night ? 15 : 0)
   await p.waitForTimeout(350)
   if(mobile) await targets('.article-trail a,.adjacent-letters a,.expand-chart')
   const chart=p.locator('.diagram-scroll').first()
